@@ -1,0 +1,98 @@
+/**
+ * Design tokens — CSS custom properties.
+ *
+ * ⚠️  ALL VALUES ARE PLACEHOLDER / NEUTRAL.
+ *     They will be replaced once the visual style (classic comic / tech suit /
+ *     Spider-Verse / noir) is chosen. Do not invest time designing with these values.
+ *
+ * Token naming pattern:
+ *   --color-<role>-<variant>
+ *   --space-<step>
+ *   --font-<role>
+ *   --radius-<size>
+ *   --z-<layer>
+ *   --duration-<speed>
+ *   --ease-<curve>
+ */
+
+:root {
+  /* ── Colors (placeholder neutrals — will be replaced with theme palette) ── */
+  --color-bg-base:        #0a0a0a;   /* primary background */
+  --color-bg-surface:     #111111;   /* cards, panels */
+  --color-bg-elevated:    #1a1a1a;   /* modals, tooltips */
+
+  --color-text-primary:   #f0f0f0;   /* headings, body */
+  --color-text-secondary: #a0a0a0;   /* captions, meta */
+  --color-text-disabled:  #555555;
+
+  --color-accent-primary: #cc0000;   /* TO BE DECIDED — placeholder red */
+  --color-accent-alt:     #0033cc;   /* TO BE DECIDED — placeholder blue */
+  --color-accent-glow:    #ff4444;   /* glow / highlight — to be finalized */
+
+  --color-border:         #2a2a2a;
+  --color-overlay:        rgba(0, 0, 0, 0.6);
+
+  /* ── Spacing scale (8-point base) ─────────────────────────────────────── */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  24px;
+  --space-6:  32px;
+  --space-7:  48px;
+  --space-8:  64px;
+  --space-9:  96px;
+  --space-10: 128px;
+
+  /* ── Typography ───────────────────────────────────────────────────────── */
+  --font-display:  'Arial Black', Arial, sans-serif; /* TO BE REPLACED with custom display font */
+  --font-body:     'Arial', Helvetica, sans-serif;   /* TO BE REPLACED */
+  --font-mono:     'Courier New', Courier, monospace;
+
+  --font-size-xs:   0.75rem;   /* 12px */
+  --font-size-sm:   0.875rem;  /* 14px */
+  --font-size-base: 1rem;      /* 16px */
+  --font-size-lg:   1.125rem;  /* 18px */
+  --font-size-xl:   1.25rem;   /* 20px */
+  --font-size-2xl:  1.5rem;    /* 24px */
+  --font-size-3xl:  1.875rem;  /* 30px */
+  --font-size-4xl:  2.25rem;   /* 36px */
+  --font-size-5xl:  3rem;      /* 48px */
+
+  --line-height-tight:  1.2;
+  --line-height-normal: 1.5;
+  --line-height-loose:  1.8;
+
+  /* ── Border radii ─────────────────────────────────────────────────────── */
+  --radius-sm:   4px;
+  --radius-md:   8px;
+  --radius-lg:   16px;
+  --radius-xl:   24px;
+  --radius-full: 9999px;
+
+  /* ── Z-index layers ────────────────────────────────────────────────────── */
+  --z-below:    -1;
+  --z-base:      0;
+  --z-raised:   10;
+  --z-nav:      100;
+  --z-overlay:  200;
+  --z-modal:    300;
+  --z-toast:    400;
+  --z-cursor:   500;
+
+  /* ── Animation durations ──────────────────────────────────────────────── */
+  --duration-instant:  50ms;
+  --duration-fast:     150ms;
+  --duration-normal:   300ms;
+  --duration-slow:     600ms;
+  --duration-slower:   1000ms;
+  --duration-cinematic: 2000ms;
+
+  /* ── Easing curves ────────────────────────────────────────────────────── */
+  --ease-default:   cubic-bezier(0.4, 0, 0.2, 1);  /* material standard */
+  --ease-in:        cubic-bezier(0.4, 0, 1, 1);
+  --ease-out:       cubic-bezier(0, 0, 0.2, 1);
+  --ease-in-out:    cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring:    cubic-bezier(0.34, 1.56, 0.64, 1); /* slight overshoot */
+  --ease-bounce:    cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
