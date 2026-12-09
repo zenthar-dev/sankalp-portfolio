@@ -1,8 +1,9 @@
 # Spidey Portfolio
 
-A Spider-Man-inspired, cinematic personal portfolio built with Next.js.
+> **Status:** 🚧 Phase 0 — 2D Phaser foundation & comic-night design tokens. No gameplay yet.
 
-> **Status:** 🚧 Skeleton / foundation phase. No visuals yet.
+A personal portfolio website featuring a comic-book 2D side-scrolling game front door (`/play`) and
+an accessible HTML quick-view portfolio (`/portfolio`).
 
 ---
 
@@ -36,6 +37,23 @@ npm run dev
 | `npm run start` | Serve the production build locally |
 | `npm run lint` | Run ESLint |
 | `npm run format` | Run Prettier (writes files) |
+| `npm run check:tokens` | Verify `tokens.css` and `theme.js` color parity |
+| `npm run check:contrast` | Print WCAG contrast ratios for the palette |
+
+---
+
+## Routes
+
+| Route | Purpose |
+|-------|---------|
+| `/` | Comic title screen (`Play` → `/play`, `Skip to portfolio` → `/portfolio`) |
+| `/play` | Client-only Phaser canvas (`GameCanvas`) with permanent `Quick view` link |
+| `/portfolio` | Plain HTML overview pulling from `src/content/` |
+| `/about` | Bio, location, availability, and skills |
+| `/projects` | Project index |
+| `/projects/[slug]` | Individual project page (SSG via `generateStaticParams`) |
+| `/contact` | Contact details & social links (`POST /api/contact` returns 501 stub) |
+| `/design-check` | Token & tier verification sheet (`404` in production unless `SHOW_DESIGN_CHECK=true`) |
 
 ---
 
@@ -44,81 +62,50 @@ npm run dev
 ```
 spidey-portfolio/
 ├── public/
-│   ├── fonts/          # Self-hosted WOFF2 fonts
-│   ├── images/         # Small optimised images (< 200 KB)
-│   ├── audio/          # Short UI sounds (< 500 KB)
-│   └── models/         # Low-poly .glb placeholders (< 500 KB)
+│   ├── fonts/          # Self-hosted WOFF2 fonts (future)
+│   ├── images/         # Small optimised portfolio images (< 200 KB)
+│   └── game/           # 2D game assets (sprites, backgrounds, audio, ui)
 ├── src/
 │   ├── app/
-│   │   ├── (site)/     # Route group — all public pages
-│   │   │   ├── page.jsx              # / (home / intro)
+│   │   ├── (site)/
+│   │   │   ├── page.jsx              # / (title screen)
+│   │   │   ├── play/                 # /play (Phaser host + portrait hint)
+│   │   │   ├── portfolio/page.jsx    # /portfolio (HTML quick view)
 │   │   │   ├── about/page.jsx
 │   │   │   ├── projects/page.jsx
 │   │   │   ├── projects/[slug]/page.jsx
-│   │   │   └── contact/page.jsx
+│   │   │   ├── contact/page.jsx
+│   │   │   └── design-check/         # /design-check (gated in prod)
 │   │   ├── api/contact/route.js      # POST stub (501)
 │   │   └── layout.jsx                # Root layout + metadata
-│   ├── experiences/    # Self-contained animation worlds
-│   │   ├── intro-suitup/
-│   │   ├── web-swing-nav/
-│   │   ├── spider-sense/
-│   │   └── city-skyline/
-│   ├── components/     # Shared UI components (PascalCase files)
-│   ├── hooks/          # Shared React hooks (useXxx.js)
-│   ├── lib/            # Pure utilities, helpers
+│   ├── game/           # Self-contained Phaser 2D game layer
+│   │   ├── GameCanvas.jsx            # Client-only Phaser mount/destroy wrapper
+│   │   ├── config/                   # game-config.js, constants.js
+│   │   ├── scenes/                   # BootScene, PreloadScene, SandboxScene
+│   │   ├── entities/                 # player/, bosses/ (placeholders)
+│   │   ├── systems/                  # Input, camera, audio, save (placeholder)
+│   │   └── ui/                       # HUD, menus, dialogue (placeholder)
+│   ├── components/     # Shared React UI components
+│   ├── hooks/          # Shared React hooks
+│   ├── lib/            # Pure utilities (`quality-tier.js`)
 │   ├── content/        # All site text — projects, about, socials
-│   ├── styles/         # globals.css, tokens.css
-│   └── config/         # site.js — config + feature flags
+│   ├── styles/         # `tokens.css`, `globals.css`
+│   └── config/         # `site.js`, `theme.js`
 ├── sandbox/            # Throwaway experiments (never imported by app)
-├── docs/               # vision.md, decisions-log.md, asset-guidelines.md
+├── docs/               # `vision.md`, `game-rules.md`, `design-tokens.md`, `decisions-log.md`, `asset-guidelines.md`
 ├── tests/              # Placeholder — test framework not yet chosen
-├── scripts/            # One-off utility scripts
-└── .github/workflows/  # CI: install → lint → build
+├── scripts/            # `check-contrast.mjs`, `check-tokens-sync.mjs`
+└── .github/workflows/  # CI: install → lint → check:tokens → build
 ```
 
 ---
 
-## Naming Conventions
+## Design Tokens and Game Rules
 
-| Thing | Convention | Example |
-|-------|-----------|---------|
-| Folders / files | kebab-case | `web-swing-nav/`, `use-scroll.js` |
-| React components | PascalCase | `ProjectCard.jsx` |
-| Hooks | camelCase, starts with `use` | `useReducedMotion.js` |
-| Constants | UPPER_SNAKE_CASE | `MAX_PROJECTS` |
-| Assets | descriptive lowercase | `hero-skyline-night.webp` |
-| Git branches | `feature/…` or `experiment/…` | `feature/intro-suitup` |
-| Commits | short, present tense | `add project card component` |
-
----
-
-## Adding a New Experience
-
-1. Create a folder under `src/experiences/my-experience-name/`.
-2. Add a `README.md` describing what it does.
-3. Add a feature flag to `src/config/site.js` → `features.enableMyExperience: false`.
-4. Build it entirely within that folder. It may import from `src/components/`, `src/hooks/`, or `src/lib/` — but **never from another experience folder**.
-5. Flip the flag to `true` when it's ready.
-
-## Adding a New Project
-
-Open `src/content/projects.js` and add a new entry to the `projects` array:
-
-```js
-{
-  slug: 'my-project',          // must be URL-safe, unique
-  title: 'My Project',
-  summary: 'One paragraph.',
-  tags: ['React', 'CSS'],
-  coverImage: '/images/projects/my-project-cover.webp',
-  links: {
-    live: 'https://…',
-    github: 'https://…',
-  },
-},
-```
-
-The `/projects/[slug]` page picks it up automatically via `generateStaticParams`.
+- **CSS tokens:** [`src/styles/tokens.css`](src/styles/tokens.css) (`color-scheme: dark`, night-blue comic palette, comic panels/halftone/bursts, fluid `clamp()` type scale, 4px spacing, z-layers, motion durations).
+- **JS & Phaser theme:** [`src/config/theme.js`](src/config/theme.js) (matching hex `colors`, numeric `colorsNum`, logical 16:9 `game` dimensions, and 2D `performance` budgets).
+- **Runtime helpers:** [`src/lib/quality-tier.js`](src/lib/quality-tier.js) exports `getPerformanceTier()` (`'low' | 'medium' | 'high'`, testable via `?quality=low|medium|high`) and `prefersReducedMotion()`.
+- **Rules & guides:** See [`docs/design-tokens.md`](docs/design-tokens.md) and [`docs/game-rules.md`](docs/game-rules.md).
 
 ---
 
@@ -126,13 +113,3 @@ The `/projects/[slug]` page picks it up automatically via `generateStaticParams`
 
 See [`.env.example`](.env.example). Copy to `.env.local` and fill in values.
 Never commit `.env.local`.
-
----
-
-## Hosting
-
-Deployed to **Vercel** (free tier) from the `main` branch.
-Every PR gets an automatic preview deployment.
-
-Large assets (video, hi-res images, 3-D models) are served from external CDNs —
-see [`docs/asset-guidelines.md`](docs/asset-guidelines.md).

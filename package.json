@@ -7,10 +7,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint src",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "check:tokens": "node scripts/check-tokens-sync.mjs"
   },
   "dependencies": {
     "next": "latest",
+    "phaser": "^4.2.1",
     "react": "latest",
     "react-dom": "latest"
   },

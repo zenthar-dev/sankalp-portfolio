@@ -2,40 +2,43 @@
 
 ## Project
 
-A personal portfolio website for a solo developer.
-Visitors mostly arrive via social media links, many on mobile.
+A personal portfolio website for a solo developer whose front door is a comic-book style **2D
+side-scrolling game**, paired with an always-accessible HTML portfolio. Many visitors (including
+recruiters) arrive from social links on mobile phones.
 
 ## Concept
 
-A **Spider-Man-inspired, multi-page, cinematic experience**.
-The site is an adventure, not a brochure. Navigation itself is a spectacle —
-pages are connected by web-swinging transitions, hover states trigger spider-sense auras,
-and the persistent background is a living 3-D city skyline.
+Visitors land on a comic-cover title screen (`/`) where they can jump straight into **Play** (`/play`)
+or **Skip to portfolio** (`/portfolio`) at any time. The game never gates content: all portfolio
+information also lives in clean, indexable HTML pages.
 
-## Planned Experiences
+## Content Mapping (Game ↔ Portfolio)
 
-| Experience | Description |
-|------------|-------------|
-| **Intro Suit-Up** | Full-screen cinematic intro — the suit assembles before the site loads. |
-| **Web-Swing Navigation** | Page transitions where the viewport swings on a web arc to the destination. |
-| **Spider-Sense** | Hover proximity effect — radiating aura warns before a click. |
-| **City Skyline** | Parallax 3-D NYC background with flickering lights. |
+| Game Element | Portfolio Content |
+|---|---|
+| **Tutorial** | About & core introduction (`/about`) |
+| **Power-Ups** | Skills & technical toolkit |
+| **Boss Fights** | Featured Projects — each boss unlocks a project showcase (`/projects/[slug]`) |
+| **Mission Log** | Experience & background milestones |
+| **Final Checkpoint** | Contact & social links (`/contact`) |
 
-## Visual Style Options (not yet decided)
-- Classic comic book (halftone, bold outlines, primary colours)
-- Tech suit (sleek, dark, neon accent, HUD overlays)
-- Spider-Verse (lo-fi animation, mixed media, into-the-spider-verse aesthetic)
-- Noir (black and white, rain, shadows, monochrome)
+## Build Phases
 
-> **Style is deferred.** All styling is token-based so the palette/font can be swapped
-> without touching components.
+- **Phase 0 (Current):** Comic-night palette tokens, 2D folder structure, Phaser setup, blank canvas sandbox on `/play`, title page `/`, quick-view `/portfolio`, and `/design-check`.
+- **Phase 1:** Original logo sequence, animated intro scene, and polished title screen.
+- **Phase 2:** Player character, movement, physics, grappling traversal, and mobile touch controls.
+- **Phase 3:** Boss encounters linked to project unlocks (always skippable, with easy mode).
+- **Phase 4:** Mission log, opt-in sound effects, polish, and mobile performance pass.
 
-## Audience
-Solo developer portfolio — primary goal: impress recruiters and collaborators arriving
-from Twitter/X, LinkedIn, GitHub, and Instagram links.
+## Visual Direction
+
+- **Comic Cover at Night:** Deep night-blue skyline (`#0A1030`, `#121A4A`, `#1B2766`), hero red (`#E5202E`), hero blue (`#1E4BD8`), warm comic paper (`#F5F1E8`), bold ink outlines (`#07080F`), and sparse burst yellow (`#FFD23F`), accented by halftone dots and angled panel frames.
+- **100% Original IP:** Original hero, villains, emblems, and title — zero Marvel or Sony trademarks or recreated suits.
+- **Typography deferred:** System font stacks act as placeholders until display/body fonts are selected.
 
 ## Constraints
+
 - Free-tier hosting (Vercel)
 - Single GitHub repository
-- Solo developer, intermediate level, learning as we go
-- Accessibility is non-negotiable: reduced-motion must always be respected
+- Solo developer, intermediate level
+- Accessibility & mobile-first: reduced motion disables screen shake and shortens transitions; quick-view HTML pages are always one tap/key away.

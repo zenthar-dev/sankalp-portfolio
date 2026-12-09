@@ -1,15 +1,16 @@
 import { SITE_CONFIG } from '@/config/site';
+import { colors } from '@/config/theme';
 import '@/styles/globals.css';
 
 export const metadata = {
   title: {
     default: SITE_CONFIG.name,
-    template: `%s | ${SITE_CONFIG.name}`,
+    template: '%s | Your Name',
   },
   description: SITE_CONFIG.description,
   metadataBase: new URL(SITE_CONFIG.baseUrl),
 
-  // Open Graph (social link previews — Facebook, LinkedIn, Discord, etc.)
+  // Open Graph (social link previews — LinkedIn, Discord, etc.)
   openGraph: {
     type: 'website',
     siteName: SITE_CONFIG.name,
@@ -31,11 +32,9 @@ export const metadata = {
     card: 'summary_large_image',
     title: SITE_CONFIG.name,
     description: SITE_CONFIG.description,
-    images: ['/images/og-cover.webp'], // same image, Twitter will crop
-    // creator: '@your-handle', // TODO: uncomment and fill in
+    images: ['/images/og-cover.webp'],
   },
 
-  // Misc
   robots: {
     index: true,
     follow: true,
@@ -46,7 +45,7 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5, // allow pinch-zoom; never lock to 1 — accessibility requirement
-  themeColor: '#0a0a0a',
+  themeColor: colors.night,
 };
 
 export default function RootLayout({ children }) {

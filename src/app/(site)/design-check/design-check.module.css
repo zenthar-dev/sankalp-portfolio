@@ -1,0 +1,308 @@
+.page {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-12) var(--gutter) var(--space-24);
+  display: grid;
+  gap: var(--space-12);
+}
+
+.header {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-6);
+  border-bottom: var(--outline-width) solid var(--outline-color);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--color-burst);
+}
+
+.title {
+  font-size: var(--text-4xl);
+  color: var(--color-text);
+}
+
+.subtitle {
+  font-size: var(--text-base);
+  color: var(--color-text-muted);
+  max-width: 65ch;
+}
+
+.section {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.sectionTitle {
+  font-size: var(--text-2xl);
+  color: var(--color-text);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--outline-width) solid var(--outline-color);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.card {
+  background-color: var(--color-surface);
+  border: var(--outline-width) solid var(--outline-color);
+  box-shadow: var(--shadow-comic);
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.swatch {
+  height: 72px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--outline-color);
+}
+
+.tokenName {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.tokenMeta {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.surfaceSamples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-4);
+}
+
+.surfaceBox {
+  border: var(--outline-width) solid var(--outline-color);
+  box-shadow: var(--shadow-comic);
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.comicGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-6);
+}
+
+.comicPanelSample {
+  background-color: var(--color-surface-raised);
+  border: var(--outline-width) solid var(--outline-color);
+  box-shadow: var(--shadow-comic);
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.halftoneSample {
+  background-color: var(--color-surface);
+  background-image: var(--halftone-dot);
+  background-size: 12px 12px;
+  border: var(--outline-width) solid var(--outline-color);
+  box-shadow: var(--shadow-comic);
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.angledOuter {
+  filter: drop-shadow(4px 4px 0 var(--color-ink));
+}
+
+.angledPanel {
+  background-color: var(--color-red);
+  color: var(--color-paper);
+  clip-path: var(--panel-clip);
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.burstWrapper {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  background-color: var(--color-surface);
+  border: var(--outline-width) solid var(--outline-color);
+  box-shadow: var(--shadow-comic);
+  padding: var(--space-4);
+}
+
+.burstShape {
+  width: 140px;
+  height: 120px;
+  background-color: var(--color-burst);
+  color: var(--color-ink);
+  clip-path: var(--burst-clip);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-heading);
+  font-size: var(--text-2xl);
+  font-weight: 900;
+  letter-spacing: var(--tracking-wide);
+}
+
+.typeList {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.typeRow {
+  background-color: var(--color-surface);
+  border: var(--outline-width) solid var(--outline-color);
+  box-shadow: var(--shadow-comic-sm);
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.spacingList {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.spacingRow {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.spacingBar {
+  height: 16px;
+  background-color: var(--color-red);
+  border: 2px solid var(--outline-color);
+}
+
+.radiiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-4);
+}
+
+.radiusBox {
+  height: 84px;
+  background-color: var(--color-surface-raised);
+  border: var(--outline-width) solid var(--outline-color);
+  box-shadow: var(--shadow-comic-sm);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text);
+}
+
+.motionGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-4);
+}
+
+.motionButton {
+  text-align: left;
+  cursor: pointer;
+  background-color: var(--color-surface);
+  border: var(--outline-width) solid var(--outline-color);
+  box-shadow: var(--shadow-comic);
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+  transition-property: transform, background-color;
+  transition-timing-function: var(--ease-out);
+}
+
+.motionButton:hover {
+  transform: translate(-2px, -2px);
+  background-color: var(--color-blue);
+}
+
+.motionFast {
+  transition-duration: var(--duration-fast);
+}
+
+.motionBase {
+  transition-duration: var(--duration-base);
+}
+
+.motionSlow {
+  transition-duration: var(--duration-slow);
+}
+
+.motionCinematic {
+  transition-duration: var(--duration-cinematic);
+  transition-timing-function: var(--ease-in-out);
+}
+
+.tierCard {
+  background-color: var(--color-surface);
+  border: var(--outline-width) solid var(--outline-color);
+  box-shadow: var(--shadow-comic);
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tierHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.tierBadge {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  background-color: var(--color-burst);
+  color: var(--color-ink);
+  border: 2px solid var(--outline-color);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.tierSpecs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+
+.tierSpecItem {
+  background-color: var(--color-surface-raised);
+  border: 2px solid var(--outline-color);
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.tierControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tierOverrideBtn {
+  cursor: pointer;
+  background-color: var(--color-surface-raised);
+  border: 2px solid var(--outline-color);
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text);
+}
+
+.tierOverrideBtn:hover {
+  background-color: var(--color-blue);
+}

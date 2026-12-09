@@ -24,5 +24,8 @@ jobs:
       - name: Lint
         run: npx eslint src
 
+      - name: Check design tokens sync
+        run: npm run check:tokens
+
       - name: Build
         run: npm run build
