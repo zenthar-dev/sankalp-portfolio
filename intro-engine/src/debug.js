@@ -8,6 +8,8 @@
 //   ?art                          Render flat Canvas 2D Z1..Z8 truck-art sheets
 //   ?hud                          Show PerfHud telemetry
 
+import { REVEAL_BASE_H } from './sim/box-reveal-config.js';
+
 export const STEP_FRAME_SEC = 1 / 60;
 
 export function parseDebugParams(search = '') {
@@ -15,9 +17,17 @@ export function parseDebugParams(search = '') {
 
   let frozenTime = null;
   if (params.has('t')) {
-    const rawT = Number.parseFloat(params.get('t'));
-    if (Number.isFinite(rawT) && rawT >= 0) {
-      frozenTime = rawT;
+    const rawStr = (params.get('t') || '').trim();
+    if (/^h[\s+]+/i.test(rawStr)) {
+      const offset = Number.parseFloat(rawStr.replace(/^h[\s+]+/i, ''));
+      if (Number.isFinite(offset) && offset >= 0) {
+        frozenTime = REVEAL_BASE_H + offset;
+      }
+    } else {
+      const rawT = Number.parseFloat(rawStr);
+      if (Number.isFinite(rawT) && rawT >= 0) {
+        frozenTime = rawT;
+      }
     }
   }
 
@@ -57,6 +67,7 @@ export function parseDebugParams(search = '') {
     parts,
     showArtSheet: params.has('art'),
     hud: params.has('hud'),
+    reveal: params.has('reveal'),
   };
 }
 

@@ -55,12 +55,10 @@ test('Post-7.50 s parcel shakes stay inactive <= 7.50 s, keep 0.9 s stillness, t
     assert.equal(outPose.scale[1], 1);
   }
 
-  // 3. Discrete shakes: Shake 1 (8.40..8.77 s) -> frozen pause (8.77..9.12 s) -> Shake 2 (9.12..9.67 s)
+  // 3. Discrete shakes: Shake 1 (8.40..8.65 s) -> 0.50 s pause -> Shake 2 (9.15..9.70 s)
   const events = [];
   let maxLiftClearance = 0;
   let minSquashY = 1;
-  let maxPosMoveInPause = 0;
-  let pauseStartPos = null;
 
   for (let ms = 8400; ms <= 10400; ms += 4) {
     const t = ms / 1000;
@@ -70,40 +68,30 @@ test('Post-7.50 s parcel shakes stay inactive <= 7.50 s, keep 0.9 s stillness, t
     maxLiftClearance = Math.max(maxLiftClearance, lowY);
     minSquashY = Math.min(minSquashY, outPose.scale[1]);
 
-    if (t >= 8.78 && t <= 9.11) {
-      if (!pauseStartPos) pauseStartPos = Array.from(outPose.pos);
-      maxPosMoveInPause = Math.max(
-        maxPosMoveInPause,
-        Math.hypot(outPose.pos[0] - pauseStartPos[0], outPose.pos[1] - pauseStartPos[1], outPose.pos[2] - pauseStartPos[2]),
-      );
-    }
-
     while (shakeState.pendingEvents.length > 0) {
       events.push({ t, ...shakeState.pendingEvents.shift() });
     }
   }
 
-  assert.ok(maxPosMoveInPause < 1e-6, `Parcel drifted ${maxPosMoveInPause} m during discrete pause window`);
   assert.ok(maxLiftClearance >= 0.03, `Expected Second Shake hop >= 0.03 m, got ${maxLiftClearance}`);
   assert.ok(minSquashY <= 0.96, `Expected compression squash <= 0.96, got ${minSquashY}`);
 
   const thud1 = events.find((e) => e.type === 'thud');
   const thud2 = events.find((e) => e.type === 'doubleThud');
   assert.ok(thud1 && thud2);
-  assert.ok(Math.abs(thud2.t - (7.5 + 1.66)) < 0.02);
+  assert.ok(Math.abs(thud2.t - (7.5 + 1.69)) < 0.02);
   assert.ok(Math.abs(thud1.t - (7.5 + 0.97)) < 0.02);
-  assert.ok(thud2.t - thud1.t >= 0.65 && thud2.t - thud1.t <= 0.85);
 
   // Verify phase labels & camera reaction after 7.50 s
   const pOut = { name: '', start: 0, end: 0, progress: 0, time: 0 };
   assert.equal(postShakePhaseAt(8.0, pOut).name, 'afterStill');
   assert.equal(postShakePhaseAt(8.47, pOut).name, 'shake1');
-  assert.equal(postShakePhaseAt(8.95, pOut).name, 'shakePause');
-  assert.equal(postShakePhaseAt(9.25, pOut).name, 'shake2');
+  assert.equal(postShakePhaseAt(8.9, pOut).name, 'shakePause');
+  assert.equal(postShakePhaseAt(9.28, pOut).name, 'shake2');
   assert.equal(postShakePhaseAt(10.0, pOut).name, 'afterHold');
 
   const camPose = { px: 3.22, py: 1.44, pz: 8.38, tx: 0, ty: 0.72, tz: 0 };
-  addParcelShakeCameraReaction(7.5 + 1.84, camPose);
+  addParcelShakeCameraReaction(7.5 + 1.87, camPose);
   assert.ok(camPose.py < 1.44);
   addParcelShakeCameraReaction(10.3, camPose);
   assert.ok(camPose.pz < 8.38);

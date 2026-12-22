@@ -26,6 +26,7 @@ import {
 } from './fx/particles.js';
 import { ParcelShakeAudio } from './fx/parcel-shake-audio.js';
 import { createRoadGeometry } from './geo/road.js';
+import { buildTopTornFlapsAndChips, buildPlaceholderMarkMesh } from './geo/box-reveal-geo.js';
 import { createTruck, disposeTruck, uploadTruckInstanceBuffers } from './geo/truck.js';
 import { generateTruckArt } from './geo/truck-art.js';
 import { createMeshBuffers, deleteMeshBuffers } from './gl/buffers.js';
@@ -50,6 +51,13 @@ import {
   resetParcelShakeState,
 } from './sim/parcel-shake.js';
 import { PARCEL_SHAKE_CONFIG, TRUCK_CONFIG } from './sim/truck-config.js';
+import { BOX_REVEAL_CONFIG } from './sim/box-reveal-config.js';
+import {
+  createBoxRevealState,
+  resetBoxRevealState,
+  revealPhaseAt,
+  stepBoxReveal,
+} from './sim/box-reveal.js';
 import {
   createTruckRenderTransforms,
   createVehiclePoseBuffer,
@@ -112,6 +120,28 @@ function handleContextRestored(state) {
   activeResources = initGL(state);
 }
 
+function composeTRS(out, pos, rot, sx, sy, sz) {
+  const cx = Math.cos(rot[0]), srx = Math.sin(rot[0]);
+  const cy = Math.cos(rot[1]), sry = Math.sin(rot[1]);
+  const cz = Math.cos(rot[2]), srz = Math.sin(rot[2]);
+  out[0] = (cy * cz) * sx;
+  out[1] = (cy * srz) * sx;
+  out[2] = (-sry) * sx;
+  out[3] = 0;
+  out[4] = (srx * sry * cz - cx * srz) * sy;
+  out[5] = (srx * sry * srz + cx * cz) * sy;
+  out[6] = (srx * cy) * sy;
+  out[7] = 0;
+  out[8] = (cx * sry * cz + srx * srz) * sz;
+  out[9] = (cx * sry * srz - srx * cz) * sz;
+  out[10] = (cx * cy) * sz;
+  out[11] = 0;
+  out[12] = pos[0];
+  out[13] = pos[1];
+  out[14] = pos[2];
+  out[15] = 1;
+}
+
 function startHarness(state, debugState) {
   activeResources = initGL(state);
 
@@ -136,6 +166,17 @@ function startHarness(state, debugState) {
   const parcelPose = createParcelPoseBuffer();
   const parcelShakeState = createParcelShakeState();
   const parcelShakePoseTmp = createParcelPoseBuffer();
+  const boxRevealState = createBoxRevealState(BOX_REVEAL_CONFIG);
+  const revealBasePos = new Float32Array([0, 0.35, 0]);
+  const revealBaseRot = new Float32Array([0, 0, 0]);
+  let revealBaseLocked = false;
+  const pieceGpuMeshes = buildTopTornFlapsAndChips(
+    BOX_REVEAL_CONFIG.panelBreak.flapCount,
+    BOX_REVEAL_CONFIG.chips.count,
+  ).map((geo) => createMeshBuffers(state.gl, geo));
+  const pieceMats = pieceGpuMeshes.map(() => mat4.create());
+  const markGpuMesh = createMeshBuffers(state.gl, buildPlaceholderMarkMesh(BOX_REVEAL_CONFIG.emerge.markSize));
+  const markMat = mat4.create();
   const shakeAudio = new ParcelShakeAudio();
   const soundRequested =
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('sound');
@@ -148,7 +189,7 @@ function startHarness(state, debugState) {
     window.addEventListener('pointerdown', unlockOnce, { once: true });
     window.addEventListener('keydown', unlockOnce, { once: true });
   }
-  const totalDuration = TIMELINE.duration + (PARCEL_SHAKE_CONFIG.enabled ? PARCEL_SHAKE_CONFIG.extraDuration : 0);
+  const totalDuration = BOX_REVEAL_CONFIG.H + BOX_REVEAL_CONFIG.duration;
   const particlePool = createParticlePool(TRUCK_CONFIG);
   const truckTransforms = createTruckRenderTransforms();
 
@@ -192,6 +233,8 @@ function startHarness(state, debugState) {
     sampleVehiclePose(vehicleState, 1, vehiclePose);
     resetParcelState(parcelState, vehiclePose);
     resetParcelShakeState(parcelShakeState);
+    revealBaseLocked = false;
+    resetBoxRevealState(boxRevealState, revealBasePos, revealBaseRot, BOX_REVEAL_CONFIG);
     resetParticlePool(particlePool, TRUCK_CONFIG);
     maxDeadSec = 0;
     curDeadSec = 0;
@@ -211,23 +254,28 @@ function startHarness(state, debugState) {
 
   function stepFixed(dt) {
     if (vehicleState.time + dt >= totalDuration) {
-      resetAllSim();
       return;
     }
     stepVehicle(vehicleState, dt, TRUCK_CONFIG);
     stepParcel(parcelState, dt, vehicleState.currSnap, TIMELINE, TRUCK_CONFIG);
-    if (
-      evaluateParcelShake(
-        parcelState.time,
-        parcelState.sleeping,
-        parcelState.pos,
-        parcelState.rot,
-        parcelShakeState,
-        parcelShakePoseTmp,
-        PARCEL_SHAKE_CONFIG,
-      )
-    ) {
-      drainShakeEvents(parcelShakePoseTmp.pos, true);
+    if (vehicleState.time >= BOX_REVEAL_CONFIG.H) {
+      if (!revealBaseLocked) {
+        revealBasePos[0] = parcelState.pos[0];
+        revealBasePos[1] = parcelState.pos[1];
+        revealBasePos[2] = parcelState.pos[2];
+        revealBaseRot[0] = parcelState.rot[0];
+        revealBaseRot[1] = parcelState.rot[1];
+        revealBaseRot[2] = parcelState.rot[2];
+        revealBaseLocked = true;
+      }
+      stepBoxReveal(boxRevealState, vehicleState.time, dt, revealBasePos, revealBaseRot, BOX_REVEAL_CONFIG, reducedMotion);
+      for (let i = 0; i < boxRevealState.pendingEvents.length; i++) {
+        const ev = boxRevealState.pendingEvents[i];
+        if (ev.type === 'dust') {
+          spawnSeamDust(particlePool, parcelState.pos, 0, 0, ev.count, 1.2);
+        }
+      }
+      boxRevealState.pendingEvents.length = 0;
     }
     stepParticlePool(particlePool, dt, vehicleState, TRUCK_CONFIG, parcelState);
   }
@@ -239,18 +287,24 @@ function startHarness(state, debugState) {
     for (let i = 0; i < steps; i++) {
       stepVehicle(vehicleState, SIM_STEP, TRUCK_CONFIG);
       stepParcel(parcelState, SIM_STEP, vehicleState.currSnap, TIMELINE, TRUCK_CONFIG);
-      if (
-        evaluateParcelShake(
-          parcelState.time,
-          parcelState.sleeping,
-          parcelState.pos,
-          parcelState.rot,
-          parcelShakeState,
-          parcelShakePoseTmp,
-          PARCEL_SHAKE_CONFIG,
-        )
-      ) {
-        drainShakeEvents(parcelShakePoseTmp.pos, false);
+      if (vehicleState.time >= BOX_REVEAL_CONFIG.H) {
+        if (!revealBaseLocked) {
+          revealBasePos[0] = parcelState.pos[0];
+          revealBasePos[1] = parcelState.pos[1];
+          revealBasePos[2] = parcelState.pos[2];
+          revealBaseRot[0] = parcelState.rot[0];
+          revealBaseRot[1] = parcelState.rot[1];
+          revealBaseRot[2] = parcelState.rot[2];
+          revealBaseLocked = true;
+        }
+        stepBoxReveal(boxRevealState, vehicleState.time, SIM_STEP, revealBasePos, revealBaseRot, BOX_REVEAL_CONFIG, reducedMotion);
+        for (let j = 0; j < boxRevealState.pendingEvents.length; j++) {
+          const ev = boxRevealState.pendingEvents[j];
+          if (ev.type === 'dust') {
+            spawnSeamDust(particlePool, parcelState.pos, 0, 0, ev.count, 1.2);
+          }
+        }
+        boxRevealState.pendingEvents.length = 0;
       }
       stepParticlePool(particlePool, SIM_STEP, vehicleState, TRUCK_CONFIG, parcelState);
     }
@@ -258,6 +312,8 @@ function startHarness(state, debugState) {
 
   if (debugState.frozenTime !== null && !debugState.turntable) {
     seekTimelineExact(debugState.frozenTime);
+  } else if (debugState.reveal && !debugState.turntable) {
+    seekTimelineExact(BOX_REVEAL_CONFIG.H);
   }
 
   const detachControls = attachDebugControls(state.canvas, debugState, directorState, {
@@ -293,8 +349,8 @@ function startHarness(state, debugState) {
       sampleVehiclePose(vehicleState, 1, vehiclePose);
       sampleParcelPose(parcelState, 1, parcelPose);
       t = vehiclePose.time;
-      if (t > TIMELINE.duration) {
-        postShakePhaseAt(t, phaseOut, PARCEL_SHAKE_CONFIG);
+      if (t >= BOX_REVEAL_CONFIG.H) {
+        revealPhaseAt(t, phaseOut, BOX_REVEAL_CONFIG);
       } else {
         phaseAt(t, TIMELINE, phaseOut);
       }
@@ -303,25 +359,31 @@ function startHarness(state, debugState) {
       sampleVehiclePose(vehicleState, alpha, vehiclePose);
       sampleParcelPose(parcelState, alpha, parcelPose);
       t = vehiclePose.time;
-      if (t > TIMELINE.duration) {
-        postShakePhaseAt(t, phaseOut, PARCEL_SHAKE_CONFIG);
+      if (t >= BOX_REVEAL_CONFIG.H) {
+        revealPhaseAt(t, phaseOut, BOX_REVEAL_CONFIG);
       } else {
         phaseAt(t, TIMELINE, phaseOut);
       }
       activeVehiclePose = vehiclePose;
     }
 
-    if (!debugState.turntable && t >= TIMELINE.duration) {
-      evaluateParcelShake(
-        t,
-        parcelState.sleeping,
-        parcelPose.pos,
-        parcelPose.rot,
-        parcelShakeState,
-        parcelPose,
-        PARCEL_SHAKE_CONFIG,
-      );
-      drainShakeEvents(parcelPose.pos, debugState.frozenTime === null);
+    if (!debugState.turntable && t >= BOX_REVEAL_CONFIG.H) {
+      stepBoxReveal(boxRevealState, t, SIM_STEP, revealBasePos, revealBaseRot, BOX_REVEAL_CONFIG, reducedMotion);
+      if (boxRevealState.active && !boxRevealState.boxBroken) {
+        parcelPose.pos[0] = boxRevealState.boxPos[0];
+        parcelPose.pos[1] = boxRevealState.boxPos[1];
+        parcelPose.pos[2] = boxRevealState.boxPos[2];
+        parcelPose.rot[0] = boxRevealState.boxRot[0];
+        parcelPose.rot[1] = boxRevealState.boxRot[1];
+        parcelPose.rot[2] = boxRevealState.boxRot[2];
+      }
+      for (let i = 0; i < boxRevealState.pendingEvents.length; i++) {
+        const ev = boxRevealState.pendingEvents[i];
+        if (ev.type === 'dust') {
+          spawnSeamDust(particlePool, parcelPose.pos, 0, 0, ev.count, 1.2);
+        }
+      }
+      boxRevealState.pendingEvents.length = 0;
     }
 
     const aspect = state.width / (state.height > 0 ? state.height : 1);
@@ -404,6 +466,30 @@ function startHarness(state, debugState) {
         renderer.drawInstancedMesh(state, m.parcelsBase, 6, camera, PALETTE_RGB.LIGHT, 0, tex);
         renderer.drawMesh(state, m.straps, truckTransforms.strapsMat, camera, PALETTE_RGB.INK, 0, null);
         renderer.drawMesh(state, m.parcelHero, truckTransforms.heroMat, camera, PALETTE_RGB.LIGHT, 0, tex);
+        if (boxRevealState.active && boxRevealState.panelBroken) {
+          const flapCount = boxRevealState.flaps.length;
+          for (let i = 0; i < flapCount; i++) {
+            const f = boxRevealState.flaps[i];
+            composeTRS(pieceMats[i], f.pos, f.rot, 1, 1, 1);
+            renderer.drawMesh(state, pieceGpuMeshes[i], pieceMats[i], camera, PALETTE_RGB.LIGHT, 0, tex);
+          }
+          for (let i = 0; i < boxRevealState.chips.length; i++) {
+            const c = boxRevealState.chips[i];
+            composeTRS(pieceMats[flapCount + i], c.pos, c.rot, 1, 1, 1);
+            renderer.drawMesh(state, pieceGpuMeshes[flapCount + i], pieceMats[flapCount + i], camera, PALETTE_RGB.LIGHT, 0, null);
+          }
+        }
+        if (boxRevealState.active && boxRevealState.markVisible) {
+          composeTRS(
+            markMat,
+            boxRevealState.markPos,
+            boxRevealState.markRot,
+            boxRevealState.markScale[0],
+            boxRevealState.markScale[1],
+            boxRevealState.markScale[2],
+          );
+          renderer.drawMesh(state, markGpuMesh, markMat, camera, PALETTE_RGB.WHITE, 0, null);
+        }
       }
 
       if (!debugState.wireframe && shouldDrawGroup('particles', debugState) && !debugState.turntable) {
@@ -534,6 +620,15 @@ if (debugState.showArtSheet) {
   if (!glState) {
     renderUnavailableFallback();
   } else {
-    startHarness(glState, debugState);
+    try {
+      startHarness(glState, debugState);
+    } catch (err) {
+      const pre = document.createElement('pre');
+      pre.style.cssText =
+        'position:fixed;top:12px;left:12px;z-index:9999;margin:0;color:#F2F2F2;font:13px/1.4 monospace;white-space:pre-wrap;pointer-events:none;';
+      pre.textContent = err && err.stack ? err.stack : String(err);
+      document.body.appendChild(pre);
+      console.error(err);
+    }
   }
 }

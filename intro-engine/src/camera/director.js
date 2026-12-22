@@ -3,6 +3,7 @@
 
 import { clamp, easeInOutCubic, inverseLerp, lerp } from '../core/math.js';
 import { PARCEL_SHAKE_CONFIG } from '../sim/truck-config.js';
+import { BOX_REVEAL_CONFIG } from '../sim/box-reveal-config.js';
 import { SHOTS } from '../timeline/shots.js';
 import { TIMELINE } from '../timeline/timeline.js';
 import { adaptFovForAspect } from './camera.js';
@@ -81,6 +82,13 @@ function addBumpShake(t, out) {
 
 // Preallocated internal pose object
 const OUT_POSE = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0, fov: 39 };
+
+export function addBoxRevealCameraReaction(t, out, cfg = BOX_REVEAL_CONFIG) {
+  // Camera freezes at the end of pushIn (H): zero creep, shake, or drift.
+  void t;
+  void out;
+  void cfg;
+}
 
 export function addParcelShakeCameraReaction(t, out, cfg = PARCEL_SHAKE_CONFIG) {
   if (!cfg.enabled || t < cfg.startTime) return;
@@ -283,7 +291,7 @@ export function updateDirectorCamera(
 
   if (!reducedMotion && t >= 2.0) {
     addBumpShake(t, OUT_POSE);
-    addParcelShakeCameraReaction(t, OUT_POSE);
+    addBoxRevealCameraReaction(t, OUT_POSE);
   }
 
   camera.setPose(OUT_POSE.px, OUT_POSE.py, OUT_POSE.pz, OUT_POSE.tx, OUT_POSE.ty, OUT_POSE.tz);

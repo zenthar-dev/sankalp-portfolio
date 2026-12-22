@@ -151,14 +151,14 @@ export const PARCEL_SHAKE_CONFIG = {
   stillDuration: SHAKE_STILL_DELAY, // 7.50 -> 8.40 s completely motionless
   beats: {
     first: {
-      // Discrete First Shake (8.40 -> 8.77 s; peak at 8.47 s)
+      // Discrete First Shake (8.40 -> 8.65 s; peak at 8.47 s)
       anticipationStart: SHAKE_STILL_DELAY,
       joltStart: SHAKE_STILL_DELAY + 0.03,
       peakTime: SHAKE_STILL_DELAY + 0.07,
       slapTime: SHAKE_STILL_DELAY + 0.15,
       counterRockTime: SHAKE_STILL_DELAY + 0.2,
       settleTime: SHAKE_STILL_DELAY + 0.25,
-      windowEnd: SHAKE_STILL_DELAY + 0.37,
+      windowEnd: SHAKE_STILL_DELAY + 0.25,
       peakDeg: [2.5, -3.5, 6.5],
       restYawOffsetDeg: -2.2,
       counterRockDeg: -1.4,
@@ -172,16 +172,16 @@ export const PARCEL_SHAKE_CONFIG = {
       dustCount: 4,
     },
     second: {
-      // Frozen pause 8.77 -> 9.12 s, then discrete Second Shake (9.12 -> 9.67 s; peak 9.25 s)
-      anticipationStart: SHAKE_STILL_DELAY + 0.72,
-      burstStart: SHAKE_STILL_DELAY + 0.76,
-      peakTime: SHAKE_STILL_DELAY + 0.85,
-      catchTime: SHAKE_STILL_DELAY + 0.92,
-      slamTime: SHAKE_STILL_DELAY + 0.97,
-      counterRockTime: SHAKE_STILL_DELAY + 1.02,
-      tremorTime: SHAKE_STILL_DELAY + 1.07,
-      settleTime: SHAKE_STILL_DELAY + 1.1,
-      windowEnd: SHAKE_STILL_DELAY + 1.27,
+      // Discrete Second Shake after 0.50 s pause (9.15 -> 9.70 s; peak 9.28 s)
+      anticipationStart: SHAKE_STILL_DELAY + 0.75,
+      burstStart: SHAKE_STILL_DELAY + 0.79,
+      peakTime: SHAKE_STILL_DELAY + 0.88,
+      catchTime: SHAKE_STILL_DELAY + 0.95,
+      slamTime: SHAKE_STILL_DELAY + 1.0,
+      counterRockTime: SHAKE_STILL_DELAY + 1.05,
+      tremorTime: SHAKE_STILL_DELAY + 1.1,
+      settleTime: SHAKE_STILL_DELAY + 1.13,
+      windowEnd: SHAKE_STILL_DELAY + 1.3,
       peakDeg: [4.5, 7.0, -11.5],
       catchDeg: [1.0, 5.2, -3.0],
       restYawOffsetDeg: 5.0,
@@ -194,10 +194,10 @@ export const PARCEL_SHAKE_CONFIG = {
       slamScale: [1.025, 0.955, 1.02],
       counterScale: [0.99, 1.015, 0.99],
       camDipY: -0.012,
-      camDipStart: SHAKE_STILL_DELAY + 0.92,
+      camDipStart: SHAKE_STILL_DELAY + 0.95,
       camDipDecay: 0.075,
-      camCreepStart: SHAKE_STILL_DELAY + 0.97,
-      camCreepEnd: SHAKE_STILL_DELAY + 1.52,
+      camCreepStart: SHAKE_STILL_DELAY + 1.0,
+      camCreepEnd: SHAKE_STILL_DELAY + 1.55,
       camCreepDeltaZ: -0.18,
       dustCount: 8,
     },
