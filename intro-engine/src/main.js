@@ -51,6 +51,7 @@ import {
   resetParcelShakeState,
 } from './sim/parcel-shake.js';
 import { PARCEL_SHAKE_CONFIG, TRUCK_CONFIG } from './sim/truck-config.js';
+import { handleIntroFinish } from './ui/choice-screen.js';
 import { BOX_REVEAL_CONFIG } from './sim/box-reveal-config.js';
 import {
   createBoxRevealState,
@@ -254,6 +255,15 @@ function startHarness(state, debugState) {
 
   function stepFixed(dt) {
     if (vehicleState.time + dt >= totalDuration) {
+      if (!boxRevealState.handoffFired && debugState.frozenTime === null && !debugState.turntable) {
+        boxRevealState.handoffFired = true;
+        isPaused = true;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        handleIntroFinish({ reducedMotion });
+      }
       return;
     }
     stepVehicle(vehicleState, dt, TRUCK_CONFIG);
@@ -537,6 +547,11 @@ function startHarness(state, debugState) {
     let alpha = 1;
     if (debugState.frozenTime === null && !debugState.turntable) {
       alpha = clock.advance(nowMs, stepFixed);
+    }
+
+    if (isPaused) {
+      rafId = 0;
+      return;
     }
 
     renderFrame(alpha, rawIntervalMs);

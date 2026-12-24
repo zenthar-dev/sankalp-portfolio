@@ -51,6 +51,12 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
+      <head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Passero+One&family=Grenze+Gotisch:wght@700;800;900&family=Sora:wght@400;500;600;700&family=Lekton:wght@400;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body>{children}</body>
     </html>
   );

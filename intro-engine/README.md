@@ -2,7 +2,7 @@
 
 Hand-written WebGL2 intro engine built in plain ES modules with zero runtime dependencies and zero external assets.
 
-> **Current Status:** Rebuilt Rigid 6-Wheeler Truck, Procedural Truck Art (`Z1–Z8`), Fixed-Step 240 Hz Suspension & Hero Parcel Physics
+> **Current Status:** Rigid 6-Wheeler Truck, Procedural Truck Art (`Z1–Z8`), Fixed-Step 240 Hz Suspension & Parcel Physics, Top-Face Point-Puncture Box Reveal, and Post-Animation Choice Screen (`#000000`)
 
 ---
 
@@ -25,6 +25,9 @@ python3 -m http.server 8000
 - `http://localhost:8000/?wire` — Toggle wireframe view (`W` key toggles anytime).
 - `http://localhost:8000/?parts=cab,bed,wheels,cargo,art` — Render only the selected groups.
 - `http://localhost:8000/?art` — Display flat Canvas 2D `Z1–Z8` truck-art textures + combined `2048×2048` atlas.
+- `http://localhost:8000/?reveal` — Jump directly to the box-break reveal (`H = 6.7 s`).
+- `http://localhost:8000/?t=H+4.0` — Freeze at a specific offset after `H` (e.g., `H+4.0` at top-face release).
+- `http://localhost:8000/portfolio.html` — Normal View placeholder (`?mobile=1` previews the mobile bottom notice).
 
 ---
 
