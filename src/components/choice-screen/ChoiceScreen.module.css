@@ -1,784 +1,533 @@
-@property --border-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-
-@keyframes border-orbit {
-  from {
-    --border-angle: 0deg;
-  }
-  to {
-    --border-angle: 360deg;
-  }
-}
-
-@keyframes emblem-heartbeat {
-  0% {
-    opacity: 0.22;
-    filter: drop-shadow(0 0 2px rgba(121, 40, 202, 0.25));
-  }
-  14% {
-    opacity: 1;
-    filter: drop-shadow(0 0 12px rgba(182, 107, 255, 0.95)) drop-shadow(0 0 22px rgba(121, 40, 202, 0.75));
-  }
-  26% {
-    opacity: 0.34;
-    filter: drop-shadow(0 0 3px rgba(121, 40, 202, 0.3));
-  }
-  38% {
-    opacity: 0.92;
-    filter: drop-shadow(0 0 10px rgba(239, 219, 255, 0.85)) drop-shadow(0 0 18px rgba(182, 107, 255, 0.65));
-  }
-  65%, 100% {
-    opacity: 0.22;
-    filter: drop-shadow(0 0 2px rgba(121, 40, 202, 0.25));
-  }
-}
-
-@keyframes emblem-heartbeat-ambient {
-  0%, 65%, 100% {
-    opacity: 0.15;
-    transform: scale(0.96);
-  }
-  14% {
-    opacity: 0.65;
-    transform: scale(1.06);
-  }
-  26% {
-    opacity: 0.25;
-    transform: scale(0.98);
-  }
-  38% {
-    opacity: 0.55;
-    transform: scale(1.04);
-  }
-}
-
 .wrapper {
   position: relative;
   min-height: 100dvh;
   width: 100%;
-  background-color: #000000;
+  background: #0a0914;
   color: #ffffff;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   overflow-x: hidden;
-  padding: 24px;
+  padding: 20px 24px 0;
   font-family: 'Sora', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 @media (min-width: 768px) {
   .wrapper {
-    padding: 32px 48px;
+    padding: 24px 28px 0;
   }
 }
 
-.ambientGlow {
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 62% 52% at 50% 52%,
-    rgba(121, 40, 202, 0.09) 0%,
-    rgba(22, 13, 32, 0.14) 48%,
-    rgba(0, 0, 0, 0) 78%
-  );
-}
-
-.ambientParticles {
-  pointer-events: none;
+/* Layer 1: Full-screen Sakura Shrine animated background */
+.bgLayer {
   position: fixed;
   inset: 0;
   z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: #0a0914 url('/media/sakura-shrine-poster.png') center center / cover no-repeat;
+  transform: translateZ(0);
 }
 
+.bgMedia {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  image-rendering: pixelated;
+  display: block;
+  user-select: none;
+  transform: translateZ(0);
+}
+
+/* Layer 2: Subtle natural readability vignette (preserves original sakura & evening colors) */
+.readabilityOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 88% 72% at 50% 48%,
+      rgba(8, 7, 18, 0.14) 0%,
+      rgba(8, 7, 18, 0.34) 68%,
+      rgba(5, 4, 12, 0.58) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(8, 6, 18, 0.42) 0%,
+      rgba(8, 6, 18, 0.08) 28%,
+      rgba(8, 6, 18, 0.08) 72%,
+      rgba(5, 4, 12, 0.48) 100%
+    );
+}
+
+/* Layer 3: Header & Choice Selector Interface */
 .header {
   position: relative;
   z-index: 10;
   width: 100%;
-  max-width: 72rem;
-  margin: 0 auto;
+  margin: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  justify-content: flex-start;
 }
 
-.brandGroup {
+.brandLockup {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
+  filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.55));
 }
 
-.brandMark {
-  width: 32px;
-  height: 32px;
-  border-radius: 9999px;
-  border: 1px solid #39313f;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+.crestCrop {
+  position: relative;
+  height: 4rem;
+  width: 2.3875rem;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
-.brandMarkImg {
-  width: 100%;
+.crestCrop img {
+  position: absolute;
+  left: -0.369rem;
+  top: 0;
   height: 100%;
-  object-fit: cover;
+  width: auto;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
 }
 
-.brandName {
-  font-family: 'Passero One', system-ui, sans-serif;
-  font-size: 18px;
-  line-height: 24px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #ffffff;
+.wordmarkCrop {
+  position: relative;
+  height: 4.2rem;
+  width: 4.214rem;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
-.brandRule {
-  display: none;
-  width: 96px;
-  height: 1px;
-  background-color: #39313f;
-}
-
-@media (min-width: 640px) {
-  .brandRule {
-    display: inline-block;
-  }
+.wordmarkCrop img {
+  position: absolute;
+  left: -3.085rem;
+  top: 0;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
 }
 
 .main {
   position: relative;
   z-index: 10;
   width: 100%;
-  max-width: 64rem;
+  max-width: 78rem;
   margin: auto;
-  padding: 24px 0;
+  padding: 0 0 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 32px;
 }
 
+@media (min-width: 768px) {
+  .main {
+    gap: 44px;
+  }
+}
+
 .heroSection {
+  margin-top: -1rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 24px;
   width: 100%;
+  filter: drop-shadow(0 6px 22px rgba(6, 4, 16, 0.72));
+}
+
+@media (min-width: 768px) {
+  .heroSection {
+    margin-top: -2rem;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.headlineImg {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .headlineImg {
+    max-width: 480px;
+  }
+}
+
+@media (min-width: 768px) {
+  .headlineImg {
+    max-width: 580px;
+  }
+}
+
+/* Wide card spacing so central shrine bridge, torii, pond & sky remain clearly visible */
+.pathStage {
+  perspective: 1200px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+@media (min-width: 768px) {
+  .pathStage {
+    flex-direction: row;
+    gap: clamp(48px, 11vw, 210px);
+  }
+}
+
+/* Translucent dark glass path card with restrained purple + champagne accents */
+.card {
+  --rx: 0deg;
+  --ry: 0deg;
+  position: relative;
+  width: 100%;
+  max-width: 296px;
+  height: 360px;
+  padding: 28px;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  cursor: pointer;
+  color: #f3e2be;
+  text-decoration: none;
+  background: linear-gradient(
+    158deg,
+    rgba(22, 17, 38, 0.68) 0%,
+    rgba(12, 12, 26, 0.74) 55%,
+    rgba(8, 8, 18, 0.80) 100%
+  );
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  clip-path: polygon(
+    14px 0,
+    calc(100% - 14px) 0,
+    calc(100% - 14px) 6px,
+    calc(100% - 6px) 6px,
+    calc(100% - 6px) 14px,
+    100% 14px,
+    100% calc(100% - 14px),
+    calc(100% - 6px) calc(100% - 14px),
+    calc(100% - 6px) calc(100% - 6px),
+    calc(100% - 14px) calc(100% - 6px),
+    calc(100% - 14px) 100%,
+    14px 100%,
+    14px calc(100% - 6px),
+    6px calc(100% - 6px),
+    6px calc(100% - 14px),
+    0 calc(100% - 14px),
+    0 14px,
+    6px 14px,
+    6px 6px,
+    14px 6px
+  );
+  box-shadow:
+    0 20px 48px rgba(4, 3, 12, 0.62),
+    inset 0 1px 0 rgba(243, 226, 190, 0.14);
+  transform-style: preserve-3d;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.24s ease,
+    box-shadow 0.24s ease;
+  will-change: transform;
+}
+
+@media (min-width: 1024px) {
+  .card {
+    max-width: 310px;
+    height: 382px;
+    padding: 30px;
+  }
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    80% 60% at 22% 14%,
+    rgba(182, 107, 255, 0.08) 0%,
+    rgba(229, 195, 166, 0.06) 44%,
+    transparent 76%
+  );
+  pointer-events: none;
+}
+
+.card:focus-visible {
+  outline: 2px solid #b66bff;
+  outline-offset: 3px;
+}
+
+/* Desktop inward 3D tilt + gentle interactive pointer perspective */
+@media (min-width: 768px) {
+  .tiltLeft {
+    transform: rotateY(calc(11deg + var(--ry))) rotateX(var(--rx));
+  }
+  .tiltRight {
+    transform: rotateY(calc(-11deg + var(--ry))) rotateX(var(--rx));
+  }
+  .tiltLeft:hover,
+  .tiltLeft:focus-visible,
+  .tiltRight:hover,
+  .tiltRight:focus-visible {
+    transform: rotateY(var(--ry)) rotateX(var(--rx)) translateY(-5px) scale(1.012);
+    box-shadow:
+      0 26px 56px rgba(4, 3, 12, 0.72),
+      0 0 28px rgba(121, 40, 202, 0.22),
+      inset 0 1px 0 rgba(243, 226, 190, 0.22);
+  }
+}
+
+.cardFrameSvg {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .emblemWrap {
   position: relative;
+  z-index: 10;
+  margin-top: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 144px;
-  height: 144px;
-}
-
-@media (min-width: 768px) {
-  .emblemWrap {
-    width: 160px;
-    height: 160px;
-  }
-}
-
-.emblemAmbient {
-  pointer-events: none;
-  position: absolute;
-  inset: 8px;
-  border-radius: 9999px;
-  background: rgba(121, 40, 202, 0.2);
-  filter: blur(24px);
-  animation: emblem-heartbeat-ambient 2.2s ease-in-out infinite;
-}
-
-.emblemSecondary {
-  pointer-events: none;
-  position: absolute;
-  inset: -6px;
-  background: rgba(121, 40, 202, 0.3);
-  clip-path: polygon(
-    evenodd,
-    26px 0,
-    calc(100% - 12px) 0,
-    100% 12px,
-    100% calc(100% - 26px),
-    calc(100% - 26px) 100%,
-    12px 100%,
-    0 calc(100% - 12px),
-    0 26px,
-    26px 0,
-    26.4px 1px,
-    1px 26.4px,
-    1px calc(100% - 12.4px),
-    12.4px calc(100% - 1px),
-    calc(100% - 26.4px) calc(100% - 1px),
-    calc(100% - 1px) calc(100% - 26.4px),
-    calc(100% - 1px) 12.4px,
-    calc(100% - 12.4px) 1px,
-    26.4px 1px
-  );
-}
-
-.emblemChamber {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(22, 13, 32, 0.75), rgba(0, 0, 0, 0.9));
-  clip-path: polygon(
-    22px 0,
-    calc(100% - 10px) 0,
-    100% 10px,
-    100% calc(100% - 22px),
-    calc(100% - 22px) 100%,
-    10px 100%,
-    0 calc(100% - 10px),
-    0 22px
-  );
-}
-
-.emblemRing {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, #efdbff 0%, #b66bff 42%, #7928ca 100%);
-  animation: emblem-heartbeat 2.2s ease-in-out infinite;
-  clip-path: polygon(
-    evenodd,
-    22px 0,
-    calc(100% - 10px) 0,
-    100% 10px,
-    100% calc(100% - 22px),
-    calc(100% - 22px) 100%,
-    10px 100%,
-    0 calc(100% - 10px),
-    0 22px,
-    22px 0,
-    22.8px 2px,
-    2px 22.8px,
-    2px calc(100% - 10.8px),
-    10.8px calc(100% - 2px),
-    calc(100% - 22.8px) calc(100% - 2px),
-    calc(100% - 2px) calc(100% - 22.8px),
-    calc(100% - 2px) 10.8px,
-    calc(100% - 10.8px) 2px,
-    22.8px 2px
-  );
-}
-
-.emblemReticle {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
 }
 
 .emblemImg {
-  position: relative;
-  z-index: 10;
-  width: 96px;
-  height: 96px;
+  width: 84px;
+  height: 84px;
   object-fit: contain;
-  mix-blend-mode: screen;
-  filter: brightness(1.1) contrast(1.1);
+  user-select: none;
+  pointer-events: none;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .emblemImg {
-    width: 112px;
-    height: 112px;
+    width: 92px;
+    height: 92px;
   }
 }
 
-.cornerTL {
+.sparkle {
   pointer-events: none;
   position: absolute;
-  top: -6px;
-  left: -6px;
-  color: #7928ca;
-  transition: color 150ms ease-out;
-}
-
-.cornerBR {
-  pointer-events: none;
-  position: absolute;
-  bottom: -6px;
-  right: -6px;
-  color: #7928ca;
-  transition: color 150ms ease-out;
-}
-
-.tiltCard:hover .cornerTL,
-.tiltCard:hover .cornerBR {
-  color: #b66bff;
-}
-
-.titleGroup {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-}
-
-.srOnlySvg {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-
-.heroTitle {
-  margin: 0;
-  font-family: 'Grenze Gotisch', serif;
-  font-weight: 900;
-  font-size: clamp(2.25rem, 4.8vw, 3.6rem);
-  line-height: 1.06;
-  letter-spacing: 0.08em;
-  color: #ffffff;
-  text-transform: uppercase;
-  filter: url(#eroded-text);
-}
-
-.divider {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  width: 100%;
-  max-width: 28rem;
-}
-
-.dividerLine {
-  flex: 1;
-  height: 1px;
-  background-color: #39313f;
-}
-
-.cardStage {
-  perspective: 1000px;
-  width: 100%;
-  max-width: 48rem;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 24px;
-  align-items: stretch;
-}
-
-@media (min-width: 768px) {
-  .cardStage {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.tiltCard {
-  position: relative;
-  padding: 32px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 32px;
-  height: 100%;
-  min-height: 164px;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  color: #ffffff;
-  cursor: pointer;
-  transform-style: preserve-3d;
-  transform: translateY(var(--ty, 0px)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  filter: drop-shadow(0 10px 20px rgba(121, 40, 202, 0.07));
-  transition:
-    transform 450ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-  outline: none;
-}
-
-.tiltCard:global(.is-tilting) {
-  transition:
-    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.tiltCard:hover {
-  --ty: -4px;
-  filter: drop-shadow(0 16px 32px rgba(182, 107, 255, 0.16));
-}
-
-.tiltCard:focus-visible {
-  outline: 2px solid #b66bff;
-  outline-offset: 4px;
-}
-
-.hudSecondaryFrame {
-  pointer-events: none;
-  position: absolute;
-  inset: -6px;
-  background: rgba(121, 40, 202, 0.28);
-  clip-path: polygon(
-    evenodd,
-    28px 0,
-    calc(100% - 10px) 0,
-    100% 10px,
-    100% calc(100% - 28px),
-    calc(100% - 28px) 100%,
-    10px 100%,
-    0 calc(100% - 10px),
-    0 28px,
-    28px 0,
-    28.4px 1px,
-    1px 28.4px,
-    1px calc(100% - 10.4px),
-    10.4px calc(100% - 1px),
-    calc(100% - 28.4px) calc(100% - 1px),
-    calc(100% - 1px) calc(100% - 28.4px),
-    calc(100% - 1px) 10.4px,
-    calc(100% - 10.4px) 1px,
-    28.4px 1px
-  );
-  transition: background-color 220ms ease-out;
-}
-
-.tiltCard:hover .hudSecondaryFrame {
-  background: rgba(121, 40, 202, 0.62);
-}
-
-.cardOrbitGlow {
-  pointer-events: none;
-  position: absolute;
-  inset: -1px;
-  opacity: 0.25;
-  filter: blur(12px);
-  clip-path: polygon(
-    24px 0,
-    calc(100% - 8px) 0,
-    100% 8px,
-    100% calc(100% - 24px),
-    calc(100% - 24px) 100%,
-    8px 100%,
-    0 calc(100% - 8px),
-    0 24px
-  );
-  background: conic-gradient(
-    from var(--border-angle),
-    transparent 0deg,
-    transparent 235deg,
-    rgba(121, 40, 202, 0.28) 280deg,
-    rgba(182, 107, 255, 0.42) 316deg,
-    rgba(239, 219, 255, 0.24) 334deg,
-    rgba(182, 107, 255, 0.14) 348deg,
-    transparent 360deg
-  );
-  animation: border-orbit 6s linear infinite;
-  transition: opacity 220ms ease-out;
-}
-
-.tiltCard:hover .cardOrbitGlow {
-  opacity: 0.45;
-}
-
-.cardSurfaceWrap {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: linear-gradient(135deg, #160d20, #000000);
-  clip-path: polygon(
-    24px 0,
-    calc(100% - 8px) 0,
-    100% 8px,
-    100% calc(100% - 24px),
-    calc(100% - 24px) 100%,
-    8px 100%,
-    0 calc(100% - 8px),
-    0 24px
-  );
-}
-
-.cardSurfaceGlow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    75% 65% at 14% 96%,
-    rgba(121, 40, 202, 0.09) 0%,
-    rgba(22, 13, 32, 0.4) 48%,
-    rgba(0, 0, 0, 0.45) 100%
-  );
-  backdrop-filter: blur(12px);
-}
-
-.cardHoloLayer {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transform: translate3d(var(--hx, 0px), var(--hy, 0px), 0) scale(1.02);
-  transition:
-    opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.tiltCard:hover .cardHoloLayer {
-  opacity: 1;
-}
-
-.cardHoloSheen {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      260px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(239, 219, 255, 0.09) 0%,
-      rgba(182, 107, 255, 0.12) 32%,
-      rgba(121, 40, 202, 0.05) 58%,
-      transparent 78%
-    ),
-    linear-gradient(
-      125deg,
-      transparent 20%,
-      rgba(182, 107, 255, 0.06) 44%,
-      rgba(239, 219, 255, 0.05) 50%,
-      rgba(121, 40, 202, 0.06) 56%,
-      transparent 80%
-    );
-}
-
-.cardHoloGrid {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: rgba(182, 107, 255, 0.35);
-  -webkit-mask-image: radial-gradient(
-    280px circle at var(--mx, 68%) var(--my, 48%),
-    rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.42) 55%,
-    rgba(0, 0, 0, 0.15) 100%
-  );
-  mask-image: radial-gradient(
-    280px circle at var(--mx, 68%) var(--my, 48%),
-    rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.42) 55%,
-    rgba(0, 0, 0, 0.15) 100%
-  );
-}
-
-.cardReflection {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    320px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(182, 107, 255, 0.16),
-    rgba(121, 40, 202, 0.06) 45%,
-    transparent 75%
-  );
-  opacity: 0;
-  transition: opacity 240ms ease-out;
-}
-
-.tiltCard:hover .cardReflection {
-  opacity: 1;
-}
-
-.cardOrbitRing {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(
-    evenodd,
-    24px 0,
-    calc(100% - 8px) 0,
-    100% 8px,
-    100% calc(100% - 24px),
-    calc(100% - 24px) 100%,
-    8px 100%,
-    0 calc(100% - 8px),
-    0 24px,
-    24px 0,
-    24.8px 2px,
-    2px 24.8px,
-    2px calc(100% - 8.8px),
-    8.8px calc(100% - 2px),
-    calc(100% - 24.8px) calc(100% - 2px),
-    calc(100% - 2px) calc(100% - 24.8px),
-    calc(100% - 2px) 8.8px,
-    calc(100% - 8.8px) 2px,
-    24.8px 2px
-  );
-  background: conic-gradient(
-    from var(--border-angle),
-    rgba(57, 49, 63, 0.85) 0deg,
-    rgba(57, 49, 63, 0.85) 215deg,
-    #7928ca 248deg,
-    #b66bff 286deg,
-    #efdbff 314deg,
-    #ffffff 328deg,
-    #efdbff 340deg,
-    #b66bff 350deg,
-    #7928ca 356deg,
-    rgba(57, 49, 63, 0.85) 360deg
-  );
-  filter: drop-shadow(0 0 6px rgba(182, 107, 255, 0.65));
-  animation: border-orbit 6s linear infinite;
-  transition: filter 220ms ease-out;
-}
-
-.tiltCard:hover .cardOrbitRing {
-  filter: drop-shadow(0 0 8px rgba(182, 107, 255, 0.85));
-}
-
-.cardSparkCanvas {
-  pointer-events: none;
-  position: absolute;
-  inset: -16px;
-  z-index: 20;
-}
-
-.cardHeader {
-  position: relative;
-  z-index: 10;
-  padding: 4px 0;
-  transform: translateZ(0px);
-  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.tiltCard:hover .cardHeader,
-.tiltCard:hover .cardFooter {
-  transform: translateZ(14px);
+  top: -2px;
+  right: -4px;
+  width: 13px;
+  height: 13px;
+  color: rgba(229, 195, 166, 0.8);
 }
 
 .cardTitle {
-  margin: 0;
-  font-family: 'Passero One', system-ui, sans-serif;
-  font-size: 24px;
-  line-height: 28px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #ffffff;
-}
-
-.cardFooter {
   position: relative;
   z-index: 10;
+  font-family: 'Cinzel', Georgia, serif;
+  color: #f3e2be;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+@media (min-width: 1024px) {
+  .cardTitle {
+    font-size: 21px;
+  }
+}
+
+.ctaWrap {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  margin-bottom: 2px;
+}
+
+.ctaBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(216, 169, 140, 0.58);
+  background: rgba(16, 14, 30, 0.42);
+  color: #f3e2be;
+  border-radius: 6px;
+  font-family: 'Sora', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    transform 0.2s ease;
+}
+
+.ctaBtnWide {
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+}
+
+.card:hover .ctaBtn,
+.card:focus-visible .ctaBtn {
+  border-color: rgba(182, 107, 255, 0.85);
+  background: rgba(121, 40, 202, 0.26);
+  transform: translateY(-1px);
+}
+
+/* Bottom trapezoid keypad guide */
+.footer {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+}
+
+.keypadPill {
+  background: rgba(12, 11, 24, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid rgba(216, 169, 140, 0.34);
+  border-left: 1px solid rgba(216, 169, 140, 0.22);
+  border-right: 1px solid rgba(216, 169, 140, 0.22);
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%);
+  padding: 9px 28px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding-top: 16px;
-  border-top: 1px solid rgba(57, 49, 63, 0.6);
-  transform: translateZ(0px);
-  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  justify-content: center;
 }
 
-.cardArrow {
-  color: #7928ca;
-  transition: color 150ms ease-out;
-}
-
-.tiltCard:hover .cardArrow {
-  color: #b66bff;
-}
-
-.cardLabel {
-  font-family: 'Lekton', monospace;
-  font-size: 12px;
-  line-height: 14px;
-  letter-spacing: 1.2px;
+.keypadText {
+  font-family: 'Sora', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #a5a0aa;
-  transition: color 150ms ease-out;
+  color: rgba(232, 212, 176, 0.92);
 }
 
-.tiltCard:hover .cardLabel {
-  color: #b66bff;
+.keypadKey {
+  color: #f3e2be;
+  font-weight: 600;
 }
 
+/* Layer 4: Toast Notification */
 .toast {
   position: fixed;
-  bottom: 24px;
+  bottom: 56px;
   right: 24px;
   z-index: 50;
   max-width: 28rem;
   display: inline-flex;
   align-items: center;
   gap: 16px;
-  padding: 16px 24px;
-  border-radius: 8px;
-  background-color: #21172b;
-  color: #ffffff;
-  border: 1px solid #7928ca;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+  padding: 16px 22px;
+  border-radius: 6px;
+  background: rgba(16, 14, 32, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f3e2be;
+  border: 1px solid rgba(182, 107, 255, 0.52);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.72);
 }
 
-.toastText {
+.toastIcon {
+  width: 18px;
+  height: 18px;
+  color: #e5c3a6;
+  flex-shrink: 0;
+}
+
+.toastBody {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
 .toastTitle {
-  font-family: 'Lekton', monospace;
+  font-family: 'Sora', sans-serif;
   font-size: 12px;
-  line-height: 16px;
-  letter-spacing: 1.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #ffffff;
+  color: #f3e2be;
 }
 
-.toastMsg {
-  font-size: 14px;
-  line-height: 20px;
-  color: #a5a0aa;
+.toastMessage {
+  font-family: 'Sora', sans-serif;
+  font-size: 12px;
+  color: rgba(232, 212, 176, 0.88);
 }
 
-.toastClose {
+.toastDismiss {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 32px;
   height: 32px;
+  border-radius: 4px;
   border: 0;
-  border-radius: 8px;
   background: transparent;
-  color: #a5a0aa;
+  color: rgba(232, 212, 176, 0.72);
   cursor: pointer;
+  flex-shrink: 0;
 }
 
-.toastClose:hover {
-  color: #ffffff;
+.toastDismiss:hover {
+  color: #f3e2be;
 }
 
-.toastClose:focus-visible {
+.toastDismiss:focus-visible {
   outline: 2px solid #b66bff;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tiltCard {
+  .card,
+  .tiltLeft,
+  .tiltRight,
+  .tiltLeft:hover,
+  .tiltRight:hover,
+  .ctaBtn {
     transform: none !important;
-    transition: filter 150ms ease-out !important;
-  }
-  .cardOrbitGlow,
-  .cardOrbitRing,
-  .emblemRing,
-  .emblemAmbient {
-    animation: none !important;
-  }
-  .cardReflection,
-  .cardHoloLayer {
-    display: none;
-  }
-  .cardHeader,
-  .cardFooter {
-    transform: none !important;
+    transition: none !important;
   }
 }
