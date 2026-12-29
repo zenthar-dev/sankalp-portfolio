@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isMobileDevice } from '@/lib/device-detect';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { POSTER_SRC, VIDEO_SRC } from './sakura-shrine-stages';
+import { createSakuraShrineController } from './sakura-shrine-controller';
 import styles from './ChoiceScreen.module.css';
 
 function CardSteppedFrame() {
@@ -53,6 +55,8 @@ export default function ChoiceScreen() {
   const [toastOpen, setToastOpen] = useState(false);
 
   const toastTimerRef = useRef(0);
+  const bgVideoARef = useRef(null);
+  const bgVideoBRef = useRef(null);
 
   const triggerExperienced = useCallback(() => {
     setToastOpen(true);
@@ -87,6 +91,13 @@ export default function ChoiceScreen() {
   }, []);
 
   useEffect(() => {
+    const controller = createSakuraShrineController(bgVideoARef.current, bgVideoBRef.current, {
+      activeClass: styles.bgVideoActive,
+    });
+    return () => controller.destroy();
+  }, []);
+
+  useEffect(() => {
     if (isMobileDevice(window)) {
       router.replace('/portfolio?mobile=1');
     }
@@ -116,29 +127,30 @@ export default function ChoiceScreen() {
 
   return (
     <div className={styles.wrapper}>
-      {/* Layer 1: Continuous 60 FPS Sakura Shrine video background (static poster under reduced motion) */}
+      {/* Layer 1: Time-aware two-layer Sakura Shrine video background */}
       <div className={styles.bgLayer} aria-hidden="true">
-        {reducedMotion ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src="/media/sakura-shrine-poster.png"
-            alt=""
-            className={styles.bgMedia}
-            decoding="async"
-          />
-        ) : (
-          <video
-            className={styles.bgMedia}
-            src="/media/sakura-shrine-cycle.mp4"
-            poster="/media/sakura-shrine-poster.png"
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            disablePictureInPicture
-          />
-        )}
+        <video
+          ref={bgVideoARef}
+          className={`${styles.bgVideo} ${styles.bgVideoActive}`}
+          src={VIDEO_SRC}
+          poster={POSTER_SRC}
+          muted
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+          tabIndex={-1}
+        />
+        <video
+          ref={bgVideoBRef}
+          className={styles.bgVideo}
+          src={VIDEO_SRC}
+          poster={POSTER_SRC}
+          muted
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+          tabIndex={-1}
+        />
       </div>
 
       {/* Layer 2: Subtle natural vignette for contrast without muting shrine colors */}
