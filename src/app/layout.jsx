@@ -53,7 +53,7 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <head>
         <link
-          href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Sedgwick+Ave+Display&family=Passero+One&family=Grenze+Gotisch:wght@700;800;900&family=Sora:wght@400;500;600;700&family=Lekton:wght@400;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Oxanium:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Cinzel:wght@500;600;700&family=Sedgwick+Ave+Display&family=Passero+One&family=Grenze+Gotisch:wght@700;800;900&family=Sora:wght@400;500;600;700&family=Lekton:wght@400;700&display=swap"
           rel="stylesheet"
         />
       </head>

@@ -204,51 +204,44 @@ def stage_name_for_phase(phase: float) -> str:
     return k0.name if local_t < 0.5 else k1.name
 
 
+# Shared continuous orbit constants:
+# theta(p) = 2*pi*(p - _SUN_RISE_PHASE)
+# Sun is above the horizon for alpha in (0, pi); Moon (alpha + pi) for alpha in (pi, 2*pi).
+# Both cross the horizon at the exact same point (cx, y_hor) = (0.585, 0.415).
+_SUN_RISE_PHASE = 0.01
+_ORBIT_CX = 0.585
+_ORBIT_RX = 0.045
+_ORBIT_Y_HOR = 0.415
+_ORBIT_RY = 0.220
+
+
+def _orbit_point(angle: float) -> tuple[float, float]:
+    """Single continuous periodic arc shared by sun and moon (matches at angle = 0 and pi)."""
+    x = _ORBIT_CX + _ORBIT_RX * math.sin(2.0 * angle)
+    y = _ORBIT_Y_HOR - _ORBIT_RY * math.sin(angle)
+    return (x, y)
+
+
 def _sun_visibility_and_pos(p: float) -> tuple[float, tuple[float, float]]:
-    """Sun strictly visible on [0.90..1.00] U [0.00..0.55]; zero during Blue Hour & Night!"""
-    if 0.55 <= p <= 0.90:
-        return 0.0, (0.583, 0.44)
-
-    # Map wrapped dawn->morning->afternoon->twilight into s in [0.0, 1.0]
-    s = ((p - 0.90) % 1.0) / 0.65
-    s = max(0.0, min(1.0, s))
-
-    # Keep sun arc strictly in the clear valley/sky gap (x: 0.48 -> 0.62 -> 0.583, y: 0.37 -> 0.19 -> 0.365)
-    sun_x = 0.49 + 0.11 * math.sin(s * math.pi * 0.85) + 0.04 * s
-    # At s=0.923 (p=0.50 Pink Twilight), match original artwork sun center (0.583, 0.365) closely
-    if s >= 0.72:
-        t_set = (s - 0.72) / 0.28
-        sun_x = _lerp(0.578, 0.583, t_set)
-        sun_y = _lerp(0.285, 0.395, t_set)
-    else:
-        sun_y = 0.375 - math.sin((s / 0.72) * math.pi * 0.72) * 0.185
-
-    if s < 0.16:
-        alpha = _smoothstep(s / 0.16) * 0.82
-    elif s <= 0.86:
-        alpha = 0.88 + 0.12 * math.sin(((s - 0.16) / 0.70) * math.pi)
-    else:
-        alpha = _smoothstep(1.0 - (s - 0.86) / 0.14) * 0.92
-    return alpha, (sun_x, sun_y)
+    """Sun travels the day half of the shared orbit; strictly hidden below horizon."""
+    alpha = math.tau * ((p - _SUN_RISE_PHASE) % 1.0)
+    pos = _orbit_point(alpha)
+    elev = math.sin(alpha)
+    if elev <= 0.0:
+        return 0.0, pos
+    fade = _smoothstep(elev / 0.16)
+    return fade, pos
 
 
 def _moon_visibility_and_pos(p: float) -> tuple[float, tuple[float, float]]:
-    """Moon strictly visible on [0.59..0.88]; zero during Morning, Afternoon, Sunset, Twilight & Dawn!"""
-    if p <= 0.59 or p >= 0.88:
-        return 0.0, (0.62, 0.32)
-
-    m = (p - 0.59) / (0.88 - 0.59)  # 0.0 -> 1.0 across Blue Hour -> Night -> early Dawn
-    # Open sky window right of sakura tips and left of pagoda spire (x: 0.60..0.68, y: 0.13..0.24)
-    moon_x = 0.61 + m * 0.055
-    moon_y = 0.23 - math.sin(m * math.pi) * 0.105
-
-    if m < 0.24:
-        alpha = _smoothstep(m / 0.24)
-    elif m <= 0.72:
-        alpha = 1.0
-    else:
-        alpha = _smoothstep(1.0 - (m - 0.72) / 0.28)
-    return alpha, (moon_x, moon_y)
+    """Moon sits opposite the sun on the same orbit; rises strictly from the sun-set horizon point."""
+    alpha_moon = math.tau * ((p - _SUN_RISE_PHASE) % 1.0) + math.pi
+    pos = _orbit_point(alpha_moon)
+    elev = math.sin(alpha_moon)
+    if elev <= 0.0:
+        return 0.0, pos
+    fade = _smoothstep(elev / 0.16)
+    return fade, pos
 
 
 def evaluate_lighting(phase: float) -> LightingState:

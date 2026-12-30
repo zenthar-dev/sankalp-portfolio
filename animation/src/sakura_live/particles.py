@@ -34,13 +34,17 @@ _SHAPES_NEAR = [
 
 @dataclass
 class _AirPetal:
+    x0: float
+    y0: float
     x: float
     y: float
-    vy: float
+    nx: int
+    ny: int
     vx_mul: float
     sway_amp: float
-    sway_freq: float
-    rot_speed: float
+    k_sway: int
+    k_bob: int
+    k_rot: int
     phase: float
     depth: int
     color: tuple[float, float, float]
@@ -48,18 +52,28 @@ class _AirPetal:
 
 @dataclass
 class _WaterPetal:
-    x: float
+    x0: float
     y: float
-    vx_mul: float
+    x_min: float
+    x_max: float
+    x: float
+    k_drift: int
+    k_bob: int
     phase: float
-    age: float
-    max_age: float
     size: int
     color: tuple[float, float, float]
 
 
+@dataclass(frozen=True)
+class _RippleSeed:
+    x: float
+    y: float
+    k_freq: int
+    phase: float
+
+
 class PetalSystem:
-    """Deterministic seeded sakura petal system with wind gusts, clusters & water landings."""
+    """Stateless periodic sakura petal system: every position is f(seed, t) closing over 45.0 s."""
 
     def __init__(self, assets: SceneAssets) -> None:
         self.assets = assets
@@ -67,7 +81,7 @@ class PetalSystem:
         self.air: list[_AirPetal] = []
         self.water: list[_WaterPetal] = []
         self.ripples: list[tuple[float, float, float]] = []
-        self._cluster_cooldown = 2.0
+        self._ripple_seeds: list[_RippleSeed] = []
 
         self._palette = [
             (255, 214, 226),
@@ -76,113 +90,109 @@ class PetalSystem:
             (255, 232, 240),
         ]
         for _ in range(MAX_PETALS_AIR):
-            self.air.append(self._spawn_air(initial=True))
+            self.air.append(self._make_air_seed())
+
+        # Precompute contiguous water spans per row for seamless edge-to-edge drift
+        wys, wxs = np.where(self.assets.water_mask)
+        row_spans: list[tuple[int, int, int]] = []
+        if len(wys) > 0:
+            for ry in range(self.assets.water_y_min + 6, self.assets.water_y_max - 2):
+                xs = np.where(self.assets.water_mask[ry])[0]
+                if len(xs) >= 24:
+                    row_spans.append((ry, int(xs[0]), int(xs[-1])))
         for _ in range(MAX_PETALS_WATER // 2):
-            self.water.append(self._spawn_water())
+            self.water.append(self._make_water_seed(row_spans))
+        for _ in range(10):
+            if len(wys) > 0:
+                idx = self.rng.randrange(len(wys))
+                rx, ry = float(wxs[idx]), float(wys[idx])
+            else:
+                rx, ry = INTERNAL_W * 0.5, INTERNAL_H * 0.82
+            self._ripple_seeds.append(_RippleSeed(
+                x=rx,
+                y=ry,
+                k_freq=self.rng.randint(5, 9),
+                phase=self.rng.random(),
+            ))
 
-    def _spawn_air(self, initial: bool = False, anchor: tuple[float, float] | None = None) -> _AirPetal:
-        if anchor is not None:
-            x = anchor[0] + self.rng.uniform(-14, 14)
-            y = anchor[1] + self.rng.uniform(-8, 8)
-        elif initial:
-            x = self.rng.uniform(0, INTERNAL_W)
-            y = self.rng.uniform(0, INTERNAL_H)
-        elif self.rng.random() < 0.78 and len(self.assets.petal_origins) > 0:
-            idx = self.rng.randrange(len(self.assets.petal_origins))
-            ox, oy = self.assets.petal_origins[idx]
-            x = float(ox) + self.rng.uniform(-4, 4)
-            y = float(oy) + self.rng.uniform(-2, 4)
-        else:
-            x = self.rng.uniform(-20, INTERNAL_W * 0.85)
-            y = self.rng.uniform(-12, INTERNAL_H * 0.14)
+        self.evaluate_at_time(0.0)
 
+    def _make_air_seed(self) -> _AirPetal:
+        x0 = self.rng.uniform(0.0, float(INTERNAL_W))
+        y0 = self.rng.uniform(0.0, float(INTERNAL_H))
         depth = self.rng.choices([0, 1, 2], weights=[0.26, 0.46, 0.28])[0]
         if depth == 0:
-            vy, vx_m = self.rng.uniform(11, 18), self.rng.uniform(0.55, 0.88)
+            nx, ny, vx_m = 1, 1, self.rng.uniform(0.45, 0.72)
         elif depth == 1:
-            vy, vx_m = self.rng.uniform(18, 30), self.rng.uniform(0.90, 1.32)
+            nx, ny, vx_m = 1, 2, self.rng.uniform(0.75, 1.08)
         else:
-            vy, vx_m = self.rng.uniform(28, 44), self.rng.uniform(1.22, 1.75)
+            nx, ny, vx_m = 2, 3, self.rng.uniform(1.00, 1.35)
 
         return _AirPetal(
-            x=x, y=y, vy=vy, vx_mul=vx_m,
-            sway_amp=self.rng.uniform(10.0, 24.0),
-            sway_freq=self.rng.uniform(1.2, 2.5),
-            rot_speed=self.rng.uniform(2.6, 5.2),
+            x0=x0,
+            y0=y0,
+            x=x0,
+            y=y0,
+            nx=nx,
+            ny=ny,
+            vx_mul=vx_m,
+            sway_amp=self.rng.uniform(8.0, 18.0),
+            k_sway=self.rng.randint(3, 6),
+            k_bob=self.rng.randint(2, 4),
+            k_rot=self.rng.randint(6, 12),
             phase=self.rng.uniform(0.0, math.tau),
             depth=depth,
             color=self.rng.choice(self._palette),
         )
 
-    def _spawn_water(self, x: float | None = None, y: float | None = None) -> _WaterPetal:
-        if x is None or y is None:
-            wys, wxs = np.where(self.assets.water_mask)
-            if len(wys) > 0:
-                idx = self.rng.randrange(len(wys))
-                x, y = float(wxs[idx]), float(wys[idx])
-            else:
-                x, y = INTERNAL_W * 0.5, INTERNAL_H * 0.82
+    def _make_water_seed(self, row_spans: list[tuple[int, int, int]]) -> _WaterPetal:
+        if row_spans:
+            ry, xmin, xmax = self.rng.choice(row_spans)
+            y = float(ry)
+            x_min, x_max = float(xmin + 2), float(xmax - 4)
+        else:
+            y = INTERNAL_H * 0.82
+            x_min, x_max = INTERNAL_W * 0.25, INTERNAL_W * 0.75
+        span = max(1.0, x_max - x_min)
+        x0 = self.rng.uniform(0.0, span)
         return _WaterPetal(
-            x=x, y=y, vx_mul=self.rng.uniform(0.30, 0.72),
+            x0=x0,
+            y=y,
+            x_min=x_min,
+            x_max=x_max,
+            x=x_min + x0,
+            k_drift=self.rng.choice([1, 2]),
+            k_bob=self.rng.randint(4, 7),
             phase=self.rng.uniform(0.0, math.tau),
-            age=0.0, max_age=self.rng.uniform(7.0, 15.0),
             size=self.rng.choice([2, 3]),
             color=self.rng.choice(self._palette),
         )
 
-    def update(self, dt: float, wind: WindState, density: float, sim_time: float) -> None:
-        if dt <= 0.0:
-            return
-        active_air = int(round(MAX_PETALS_AIR * max(0.0, min(2.0, density))))
-        while len(self.air) < active_air:
-            self.air.append(self._spawn_air())
-        if len(self.air) > active_air:
-            del self.air[active_air:]
+    def evaluate_at_time(self, t: float, period_s: float = 45.0, density: float = 1.0) -> None:
+        """Pure stateless evaluation of every petal and ripple at global time t."""
+        u = (t % period_s) / period_s
+        w_p = math.tau * u
+        wind_dx = (
+            14.0 * math.sin(w_p * 2.0)
+            + 7.0 * math.sin(w_p * 5.0 + 1.4)
+        )
+        for p in self.air:
+            sway_x = p.sway_amp * math.sin(w_p * p.k_sway + p.phase)
+            bob_y = 2.8 * math.cos(w_p * p.k_bob + p.phase)
+            p.x = (p.x0 + p.nx * INTERNAL_W * u + wind_dx * p.vx_mul + sway_x) % INTERNAL_W
+            p.y = (p.y0 + p.ny * INTERNAL_H * u + bob_y) % INTERNAL_H
 
-        # Occasional small gust cluster of 3-4 petals drifting together from canopy
-        self._cluster_cooldown -= dt
-        if wind.gust > 0.70 and self._cluster_cooldown <= 0.0 and len(self.air) >= 4 and len(self.assets.petal_origins) > 0:
-            idx = self.rng.randrange(len(self.assets.petal_origins))
-            anchor = (float(self.assets.petal_origins[idx][0]), float(self.assets.petal_origins[idx][1]))
-            for k in range(3):
-                self.air[self.rng.randrange(len(self.air))] = self._spawn_air(anchor=anchor)
-            self._cluster_cooldown = self.rng.uniform(2.2, 4.5)
-
-        for i, p in enumerate(self.air):
-            sway = math.sin(sim_time * p.sway_freq + p.phase) * p.sway_amp
-            bob = math.cos(sim_time * (p.sway_freq * 0.8) + p.phase) * 3.5
-            p.x += (wind.vx * p.vx_mul + sway) * dt
-            p.y += (p.vy + bob) * dt
-
-            ix, iy = int(p.x), int(p.y)
-            if (
-                0 <= ix < INTERNAL_W
-                and 0 <= iy < INTERNAL_H
-                and self.assets.water_mask[iy, ix]
-                and p.y > self.assets.water_y_min + 6
-                and self.rng.random() < dt * 0.75
-            ):
-                if len(self.ripples) < MAX_RIPPLES:
-                    self.ripples.append((p.x, p.y, 0.0))
-                if len(self.water) < MAX_PETALS_WATER:
-                    self.water.append(self._spawn_water(p.x, p.y))
-                self.air[i] = self._spawn_air()
-                continue
-
-            if p.x > INTERNAL_W + 20 or p.x < -30 or p.y > INTERNAL_H + 14:
-                self.air[i] = self._spawn_air()
-
-        new_water: list[_WaterPetal] = []
         for wp in self.water:
-            wp.age += dt
-            wp.x += max(2.8, wind.vx * 0.18 * wp.vx_mul) * dt
-            wp.y += math.sin(sim_time * 1.6 + wp.phase) * 0.9 * dt
-            ix, iy = int(wp.x), int(wp.y)
-            if wp.age < wp.max_age and 0 <= ix < INTERNAL_W and 0 <= iy < INTERNAL_H and self.assets.water_mask[iy, ix]:
-                new_water.append(wp)
-        self.water = new_water
+            span = max(1.0, wp.x_max - wp.x_min)
+            wp.x = wp.x_min + ((wp.x0 + u * wp.k_drift * span) % span)
 
-        self.ripples = [(rx, ry, age + dt * 0.72) for (rx, ry, age) in self.ripples if age + dt * 0.72 < 1.0]
+        self.ripples = [
+            (rs.x, rs.y, (rs.k_freq * u + rs.phase) % 1.0)
+            for rs in self._ripple_seeds
+        ]
+
+    def update(self, dt: float, wind: WindState, density: float, sim_time: float) -> None:
+        self.evaluate_at_time(sim_time, density=density)
 
     def _color_u8(self, x: float, y: float, base: tuple[float, float, float], lighting: LightingState) -> tuple[int, int, int]:
         if lighting.lantern_intensity > 0.25:
@@ -205,7 +215,8 @@ class PetalSystem:
                 r, g, b = self._color_u8(wp.x, wp.y, wp.color, lighting)
                 frame_u8[iy, ix:ix + wp.size] = (int(r * 0.92), int(g * 0.92), int(b * 0.94))
 
-    def render_air_petals_u8(self, frame_u8: np.ndarray, lighting: LightingState, sim_time: float) -> None:
+    def render_air_petals_u8(self, frame_u8: np.ndarray, lighting: LightingState, sim_time: float, period_s: float = 45.0) -> None:
+        u = (sim_time % period_s) / period_s
         for p in self.air:
             ix, iy = int(round(p.x)), int(round(p.y))
             if not (0 <= ix < INTERNAL_W - 4 and 0 <= iy < INTERNAL_H - 4):
@@ -215,10 +226,10 @@ class PetalSystem:
                 frame_u8[iy, ix] = col
                 frame_u8[iy, ix + 1] = col
             elif p.depth == 1:
-                rot = int((sim_time * p.rot_speed + p.phase) % 4)
+                rot = int((u * p.k_rot * 4.0 + p.phase) % 4)
                 for dx, dy in _SHAPES_MID[rot]:
                     frame_u8[iy + dy, ix + dx] = col
             else:
-                rot = int((sim_time * p.rot_speed + p.phase) % 4)
+                rot = int((u * p.k_rot * 4.0 + p.phase) % 4)
                 for dx, dy in _SHAPES_NEAR[rot]:
                     frame_u8[iy + dy, ix + dx] = col

@@ -72,7 +72,7 @@ class SakuraLiveEngine:
         light_on = self.controls.enable_lighting
         if (
             self._cached_light_flag == light_on
-            and (not light_on or abs(lighting.phase - self._cached_phase) < 0.0015)
+            and (not light_on or abs(lighting.phase - self._cached_phase) < 1e-6)
         ):
             return
         self._cached_light_flag = light_on
@@ -109,17 +109,28 @@ class SakuraLiveEngine:
         else:
             self._spirit_state = self.spirit.evaluate(self.time.sim_time)
 
+    def evaluate_at_time(self, t: float, period_s: float = 45.0) -> None:
+        """Pure stateless evaluation of the entire scene at global time t in [0, period_s)."""
+        t_mod = t % period_s
+        self.time.cycle_duration_s = period_s
+        self.time.cycle_t = t_mod / period_s
+        self.time.sim_time = t_mod
+        self._spirit_state = self.spirit.evaluate_at_time(t_mod)
+        if self.controls.enable_petals:
+            self.petals.evaluate_at_time(t_mod, period_s=period_s, density=self.controls.petal_density)
+
     def _ripple_pond_behind_skirt(self, sim_time: float) -> None:
         """Gently ripple reconstructed pond strip behind the woman ONLY while translucent."""
         if not self.controls.enable_water or self.controls.water_strength <= 0.01:
             return
+        w_p = (2.0 * np.pi) * ((sim_time % 45.0) / 45.0)
         y0, y1, x0, x1 = 400, 449, 240, 286
         strip = self._frame_u8[y0:y1, x0:x1].copy()
         amp = 1.6 * self.controls.water_strength
         for y in range(y0, y1):
             shift = int(round(
-                np.sin(y * 0.25 - sim_time * 3.1) * amp
-                + np.sin(y * 0.10 + sim_time * 1.4) * (amp * 0.5)
+                np.sin(y * 0.25 - w_p * 22.0) * amp
+                + np.sin(y * 0.10 + w_p * 10.0) * (amp * 0.5)
             ))
             if shift != 0:
                 self._frame_u8[y, x0:x1] = np.roll(strip[y - y0], shift, axis=0)

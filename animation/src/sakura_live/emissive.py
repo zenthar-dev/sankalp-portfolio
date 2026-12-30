@@ -21,7 +21,9 @@ def apply_lantern_emissive_u8(
     if not enable_lighting:
         return
     intensity = lighting.lantern_intensity
-    flicker = 0.93 + 0.045 * math.sin(sim_time * 5.7) + 0.025 * math.sin(sim_time * 11.3 + 0.9)
+    # Periodic flicker closing cleanly over 45.0 s (harmonics 40 & 80).
+    w = math.tau / 45.0
+    flicker = 0.93 + 0.045 * math.sin(sim_time * w * 40.0) + 0.025 * math.sin(sim_time * w * 80.0 + 0.9)
     eff = intensity * flicker
 
     lys, lxs = assets.lantern_ys, assets.lantern_xs

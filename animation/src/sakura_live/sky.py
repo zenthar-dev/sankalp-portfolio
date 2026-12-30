@@ -34,7 +34,7 @@ class SkySystem:
         self._t_dn = np.clip((y_arr - 0.5) * 2.0, 0.0, 1.0)[:, None]
         self._upper_mask = (y_arr < 0.5)[:, None]
 
-        # Stars inside open sky mask
+        # Stars inside open sky mask (integer harmonic speeds so twinkling closes over 45.0 s)
         rng = random.Random(SEED + 101)
         self.stars: list[tuple[int, int, float, float, int]] = []
         max_star_y = min(self.sy_end, int(assets.height * 0.30))
@@ -42,11 +42,12 @@ class SkySystem:
         if len(ys) > 0:
             idxs = rng.sample(range(len(ys)), min(STAR_COUNT, len(ys)))
             for idx in idxs:
+                k_harm = float(rng.randint(7, 20))
                 self.stars.append((
                     int(xs[idx]),
                     int(ys[idx]),
                     rng.uniform(0.0, math.tau),
-                    rng.uniform(1.0, 2.8),
+                    k_harm,
                     2 if rng.random() < 0.18 else 1,
                 ))
 
@@ -62,9 +63,22 @@ class SkySystem:
         self._cached_cloud_tint = (-1.0, -1.0, -1.0)
         self._near_tinted_u8 = self._near_rgb.copy()
 
-        # Far parallax cloud layer (shifted up/offset horizontally, softer opacity)
-        far_rgb = np.roll(self._near_rgb, 340, axis=1)
-        far_a = (self._near_a.astype(np.uint16) * 115 // 256).astype(np.uint8)
+        # Far parallax cloud layer: tiled cleanly at 480 px so it wraps 2x slower yet closes at t=45.0 s
+        half_w = INTERNAL_W // 2
+        far_tile_rgb = np.roll(self._near_rgb, 340, axis=1)[:, :half_w].copy()
+        far_tile_a = (np.roll(self._near_a, 340, axis=1)[:, :half_w].astype(np.uint16) * 115 // 256).astype(np.uint8)
+        # Softly cross-blend the 32 px seam so the 480 px tile wraps seamlessly
+        blend_w = 32
+        t_b = np.linspace(0.0, 1.0, blend_w, dtype=np.float32)[None, :]
+        t_b3 = t_b[..., None]
+        left_rgb = far_tile_rgb[:, :blend_w].astype(np.float32)
+        right_rgb = far_tile_rgb[:, -blend_w:].astype(np.float32)
+        far_tile_rgb[:, :blend_w] = np.clip(right_rgb * (1.0 - t_b3) + left_rgb * t_b3, 0, 255).astype(np.uint8)
+        left_a = far_tile_a[:, :blend_w].astype(np.float32)
+        right_a = far_tile_a[:, -blend_w:].astype(np.float32)
+        far_tile_a[:, :blend_w] = np.clip(right_a * (1.0 - t_b) + left_a * t_b, 0, 255).astype(np.uint8)
+        far_rgb = np.concatenate([far_tile_rgb, far_tile_rgb], axis=1)
+        far_a = np.concatenate([far_tile_a, far_tile_a], axis=1)
         self._far_y0 = max(0, self._near_y0 - 6)
         self._far_y1 = self._far_y0 + (self._near_y1 - self._near_y0)
         if self._far_y1 > self.sy_end:
@@ -83,7 +97,7 @@ class SkySystem:
         self._edge_src_cached = np.empty((len(self._edge_ys), 3), dtype=np.uint16)
 
     def _update_caches(self, lighting: LightingState) -> None:
-        if abs(lighting.phase - self._cached_phase) >= 0.0012:
+        if abs(lighting.phase - self._cached_phase) >= 1e-6:
             self._cached_phase = lighting.phase
             top = np.array(lighting.sky_top, dtype=np.float32)
             mid = np.array(lighting.sky_mid, dtype=np.float32)
@@ -152,11 +166,14 @@ class SkySystem:
         enable_clouds: bool = True,
         enable_lighting: bool = True,
     ) -> None:
-        # Compute integer cloud offsets & discrete star/phase bucket so unchanged sky pixels reuse _buf_u8!
-        s_far = int(sim_time * 7.0 * cloud_speed) % INTERNAL_W if enable_clouds else 0
-        s_near = int(sim_time * 16.0 * cloud_speed) % INTERNAL_W if enable_clouds else 0
-        star_bucket = int(sim_time * 6.0) if (enable_lighting and lighting.star_alpha > 0.02) else 0
-        phase_bucket = int(lighting.phase * 660.0) if enable_lighting else -1
+        # Strictly periodic cloud drift closing over 45.0 s:
+        #   near: 1 full tile (960 px) per 45 s
+        #   far:  1 half-tile (480 px, 2:1 seamless tile) per 45 s
+        u = (sim_time % 45.0) / 45.0
+        s_far = int(round(u * (INTERNAL_W // 2))) % INTERNAL_W if enable_clouds else 0
+        s_near = int(round(u * INTERNAL_W)) % INTERNAL_W if enable_clouds else 0
+        star_bucket = int(sim_time * 60.0) if (enable_lighting and lighting.star_alpha > 0.02) else 0
+        phase_bucket = int(lighting.phase * 2700.0) if enable_lighting else -1
         key = (enable_lighting, enable_clouds, phase_bucket, s_far, s_near, star_bucket)
 
         if key != self._cache_key:
@@ -168,8 +185,9 @@ class SkySystem:
                 np.copyto(self._buf_u8, self._backplate_u8)
 
             if enable_lighting and lighting.star_alpha > 0.02:
-                for sx, sy, ph, spd, sz in self.stars:
-                    tw = 0.55 + 0.45 * math.sin(sim_time * spd + ph)
+                w_p = math.tau * u
+                for sx, sy, ph, k_harm, sz in self.stars:
+                    tw = 0.55 + 0.45 * math.sin(w_p * k_harm + ph)
                     a = lighting.star_alpha * tw
                     if a < 0.14:
                         continue

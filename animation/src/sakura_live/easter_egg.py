@@ -150,6 +150,80 @@ class SakuraSpiritController:
                 ))
         return self.evaluate(sim_time)
 
+    def evaluate_at_time(
+        self,
+        t: float,
+        start_s: float = 2011.0 / 60.0,
+        duration_s: float = 202.0 / 60.0,
+    ) -> SpiritState:
+        """Pure stateless Spirit evaluation from global timeline t (no carried particle state)."""
+        elapsed = t - start_s
+        if elapsed < 0.0 or elapsed >= duration_s:
+            self._active = False
+            self._pending_trigger = False
+            self._elapsed = 0.0
+            self._wisps.clear()
+            return SpiritState(False, False, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, "idle")
+
+        self._active = True
+        self._pending_trigger = False
+        self._elapsed = elapsed
+        self._spirit_time = elapsed
+        self.duration_s = duration_s
+
+        p = max(0.0, min(1.0, elapsed / max(1e-6, duration_s)))
+        float_y = self._compute_float_y(p, elapsed)
+        t_delayed = max(0.0, elapsed - self._ECHO_DELAY_S)
+        p_delayed = max(0.0, min(1.0, t_delayed / max(1e-6, duration_s)))
+        echo_y = self._compute_float_y(p_delayed, t_delayed)
+
+        # Deterministic stateless hem wisps derived strictly from (index, elapsed)
+        self._wisps.clear()
+        if 0.05 <= p <= 0.96:
+            rng = random.Random(SEED + 909)
+            for i in range(18):
+                bx = rng.uniform(-16.0, 16.0)
+                by = rng.uniform(4.0, 24.0)
+                vy = rng.uniform(-30.0, -16.0)
+                ph = rng.uniform(0.0, math.tau)
+                amp = rng.uniform(5.0, 12.0)
+                life = rng.uniform(1.6, 2.8)
+                offset = rng.uniform(0.0, life)
+                col = self._wisp_colors[i % len(self._wisp_colors)]
+                sz = 2 if (i % 3 == 0) else 1
+                age = (elapsed + offset) % life
+                wx = self.anchor_x + bx + math.sin(elapsed * 2.2 + ph) * amp * (age / life)
+                wy = self.anchor_y - by + vy * age
+                self._wisps.append(_SpiritWisp(
+                    x=wx, y=wy, vy=vy, phase=ph, amp=amp,
+                    age=age, max_age=life, size=sz, color=col,
+                ))
+
+        if p < 0.25:
+            tr = _smoothstep(p / 0.25)
+            return SpiritState(
+                active=True, pending=False, spirit_amount=tr,
+                float_y=float_y, echo_float_y=echo_y,
+                shadow_scale=max(0.0, 1.0 - tr * 1.15),
+                echo_alpha=0.14 * tr, ring_alpha=0.38 * tr,
+                stage_label="awakening",
+            )
+        if p <= 0.72:
+            return SpiritState(
+                active=True, pending=False, spirit_amount=1.0,
+                float_y=float_y, echo_float_y=echo_y,
+                shadow_scale=0.0, echo_alpha=0.28, ring_alpha=0.42,
+                stage_label="floating",
+            )
+        tr = _smoothstep((p - 0.72) / 0.28)
+        inv = 1.0 - tr
+        return SpiritState(
+            active=True, pending=False, spirit_amount=inv,
+            float_y=float_y, echo_float_y=echo_y,
+            shadow_scale=tr, echo_alpha=0.28 * inv, ring_alpha=0.42 * inv,
+            stage_label="reforming",
+        )
+
     def _compute_float_y(self, p: float, t_anim: float) -> float:
         if p < 0.25:
             return -2.0 * _smoothstep(p / 0.25)

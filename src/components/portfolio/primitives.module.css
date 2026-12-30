@@ -1,0 +1,447 @@
+/* Scoped design foundation & signature interaction primitives for Zenthar */
+
+.root {
+  --z-bg: #08090d;
+  --z-bg-2: #11131a;
+  --z-glass: rgba(20, 25, 38, 0.72);
+  --z-glass-strong: rgba(16, 20, 32, 0.86);
+  --z-cobalt: #4169e1;
+  --z-deep-blue: #172b55;
+  --z-white: #f5f5f7;
+  --z-muted: #a2a5b0;
+  --z-sakura: #e9a6c0;
+  --z-lavender: #b9a6e8;
+  --z-border: rgba(65, 105, 225, 0.24);
+  --z-border-subtle: rgba(245, 245, 247, 0.1);
+
+  --z-font-display: 'Oxanium', 'Space Grotesk', system-ui, sans-serif;
+  --z-font-body: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --z-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --z-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--z-bg);
+  color: var(--z-white);
+  font-family: var(--z-font-body);
+  line-height: 1.65;
+  overflow-x: clip;
+}
+
+.root :focus-visible {
+  outline: 2px solid var(--z-cobalt);
+  outline-offset: 3px;
+}
+
+/* ── Subtle atmospheric Sakura Shrine backdrop ─────────────────────────────── */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--z-bg);
+  transform: translateZ(0);
+}
+
+.backdropVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity 1.8s ease-in-out;
+  filter: saturate(0.72) contrast(0.96);
+  transform: translateZ(0);
+}
+
+.backdropVideoActive {
+  opacity: 0.2;
+}
+
+.backdropVeil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(23, 43, 85, 0.34) 0%, transparent 65%),
+    linear-gradient(
+      180deg,
+      rgba(8, 9, 13, 0.62) 0%,
+      rgba(8, 9, 13, 0.84) 38%,
+      rgba(8, 9, 13, 0.94) 100%
+    );
+}
+
+/* ── Signature Glass 3D Card + Single Diagonal Light Sweep ─────────────────── */
+.glassOuter {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --sheen-x: 50%;
+  --sheen-y: 50%;
+  --sheen-opacity: 0;
+  position: relative;
+  border-radius: 18px;
+  perspective: 1100px;
+}
+
+.glassBackLayer {
+  position: absolute;
+  inset: 6px -4px -6px 4px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(23, 43, 85, 0.32), rgba(8, 9, 13, 0.55));
+  border: 1px solid rgba(65, 105, 225, 0.14);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.36s var(--z-ease-out);
+}
+
+.glassCard {
+  position: relative;
+  z-index: 1;
+  border-radius: 18px;
+  background: linear-gradient(
+    158deg,
+    rgba(24, 30, 46, 0.82) 0%,
+    rgba(16, 20, 32, 0.78) 55%,
+    rgba(11, 14, 22, 0.88) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(65, 105, 225, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(245, 245, 247, 0.12),
+    inset 1px 0 0 rgba(65, 105, 225, 0.14),
+    0 20px 44px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transform-style: preserve-3d;
+  transition:
+    transform 0.28s var(--z-ease-out),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease;
+  will-change: transform;
+}
+
+.glassOuter:hover .glassCard,
+.glassOuter:focus-within .glassCard {
+  border-color: rgba(65, 105, 225, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(245, 245, 247, 0.2),
+    inset 1px 0 0 rgba(185, 166, 232, 0.24),
+    0 24px 52px rgba(0, 0, 0, 0.5),
+    0 0 28px rgba(65, 105, 225, 0.1);
+}
+
+.glassOuter:hover .glassBackLayer {
+  transform: translate(3px, 3px);
+}
+
+/* Accent variants for subtle edge detailing */
+.accentSakura .glassCard {
+  border-color: rgba(233, 166, 192, 0.28);
+}
+.accentSakura:hover .glassCard,
+.accentSakura:focus-within .glassCard {
+  border-color: rgba(233, 166, 192, 0.56);
+}
+.accentLavender .glassCard {
+  border-color: rgba(185, 166, 232, 0.28);
+}
+.accentLavender:hover .glassCard,
+.accentLavender:focus-within .glassCard {
+  border-color: rgba(185, 166, 232, 0.56);
+}
+
+/* Tilt-dependent holographic sheen (invisible when stationary) */
+.holoSheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--sheen-opacity);
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    260px circle at var(--sheen-x) var(--sheen-y),
+    rgba(245, 245, 247, 0.1) 0%,
+    rgba(65, 105, 225, 0.08) 32%,
+    rgba(233, 166, 192, 0.06) 54%,
+    transparent 74%
+  );
+  z-index: 2;
+}
+
+/* Diagonal white-to-spectral Light Sweep (0.7s, fires once on entry/focus/tap) */
+.lightSweep {
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(
+    118deg,
+    transparent 38%,
+    rgba(245, 245, 247, 0.09) 46%,
+    rgba(185, 166, 232, 0.14) 50%,
+    rgba(233, 166, 192, 0.1) 54%,
+    transparent 62%
+  );
+  transform: translateX(-65%);
+  opacity: 0;
+}
+
+@keyframes zentharSweep {
+  0% {
+    transform: translateX(-65%);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(65%);
+    opacity: 0;
+  }
+}
+
+.sweepActive {
+  animation: zentharSweep 700ms cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+}
+
+.glassContent {
+  position: relative;
+  z-index: 4;
+}
+
+/* ── Liquid Metal Control (Pill & Icon Circle) ─────────────────────────────── */
+.liquidWrap {
+  position: relative;
+  display: inline-flex;
+  padding: 1px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: linear-gradient(
+    130deg,
+    rgba(245, 245, 247, 0.35),
+    rgba(65, 105, 225, 0.65),
+    rgba(233, 166, 192, 0.4),
+    rgba(185, 166, 232, 0.45)
+  );
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  transition: transform 0.22s var(--z-ease-out), box-shadow 0.22s ease;
+}
+
+.liquidWrap:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.44),
+    0 0 18px rgba(65, 105, 225, 0.22);
+}
+
+.liquidRing {
+  position: absolute;
+  inset: -100%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(245, 245, 247, 0.55) 40deg,
+    rgba(65, 105, 225, 0.55) 80deg,
+    rgba(233, 166, 192, 0.45) 120deg,
+    transparent 160deg,
+    transparent 360deg
+  );
+  animation: liquidSpin 7.5s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes liquidSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.liquidCore {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(12, 15, 24, 0.92);
+  color: var(--z-white);
+  font-family: var(--z-font-body);
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding: 11px 22px;
+  cursor: pointer;
+  overflow: hidden;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.liquidCore:hover {
+  background: rgba(20, 27, 46, 0.95);
+}
+
+.liquidCircle .liquidCore {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+}
+
+.liquidSecondary {
+  background: rgba(245, 245, 247, 0.16);
+  box-shadow: none;
+}
+
+.liquidSecondary .liquidRing {
+  opacity: 0.28;
+}
+
+/* ── Scroll Reveal (transform + opacity only) ──────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.65s var(--z-ease-out),
+    transform 0.65s var(--z-ease-out);
+  will-change: opacity, transform;
+}
+
+.revealVisible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Filament Chapter Navigation ───────────────────────────────────────────── */
+.filamentNav {
+  position: fixed;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  display: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 12px 10px;
+}
+
+@media (min-width: 1200px) {
+  .filamentNav {
+    display: flex;
+  }
+}
+
+.filamentTrack {
+  position: absolute;
+  right: 13px;
+  top: 20px;
+  bottom: 20px;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(65, 105, 225, 0.35) 18%,
+    rgba(233, 166, 192, 0.28) 65%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.filamentLink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--z-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(162, 165, 176, 0.56);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.filamentLabel {
+  opacity: 0;
+  transform: translateX(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  background: rgba(8, 9, 13, 0.82);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(65, 105, 225, 0.18);
+}
+
+.filamentDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: rgba(162, 165, 176, 0.38);
+  border: 1px solid rgba(245, 245, 247, 0.18);
+  transition: transform 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.filamentLink:hover .filamentLabel,
+.filamentLink:focus-visible .filamentLabel,
+.filamentActive .filamentLabel {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.filamentLink:hover,
+.filamentLink:focus-visible,
+.filamentActive {
+  color: var(--z-white);
+}
+
+.filamentActive .filamentDot {
+  background: var(--z-cobalt);
+  border-color: var(--z-sakura);
+  transform: scale(1.3);
+  box-shadow: 0 0 10px rgba(65, 105, 225, 0.72);
+}
+
+/* ── Mobile / Reduced Motion Fallbacks ─────────────────────────────────────── */
+@media (hover: none), (pointer: coarse), (max-width: 767px) {
+  .glassCard {
+    transform: none !important;
+  }
+  .glassBackLayer {
+    display: none;
+  }
+  .holoSheen {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdropVideo {
+    transition: none !important;
+  }
+  .glassCard,
+  .glassBackLayer,
+  .reveal {
+    transform: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+  }
+  .liquidRing {
+    animation: none !important;
+  }
+  .sweepActive {
+    animation: none !important;
+  }
+  .filamentNav {
+    display: none !important;
+  }
+}

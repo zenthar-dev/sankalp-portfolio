@@ -28,7 +28,7 @@ let videoSettings: [String: Any] = [
     AVVideoCompressionPropertiesKey: [
         AVVideoAverageBitRateKey: bitrate,
         AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
-        AVVideoMaxKeyFrameIntervalKey: Int(fps) * 2,
+        AVVideoMaxKeyFrameIntervalKey: Int(fps) * 10,
         AVVideoAllowFrameReorderingKey: false,
     ],
 ]

@@ -1,4 +1,4 @@
-"""Stream 60 FPS Sakura Shrine frames directly from SakuraLiveEngine to H.264 MP4 via AVFoundation."""
+"""Stream a seamless, stateless 45s 60 FPS Sakura Shrine MP4 from one global clock t."""
 
 import argparse
 from pathlib import Path
@@ -17,28 +17,17 @@ from sakura_live.config import INTERNAL_H, INTERNAL_W  # noqa: E402
 SWIFT_ENCODER = ROOT / "scripts" / "encode_mp4.swift"
 DEFAULT_OUT = REPO_ROOT / "public" / "media" / "sakura-shrine-cycle.mp4"
 
+FPS = 60
+DURATION_S = 45.0
+TOTAL_FRAMES = int(round(FPS * DURATION_S))  # 2700
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--fps", type=int, default=60)
-    parser.add_argument("--duration", type=float, default=24.0, help="Full 7-stage cycle seconds")
-    parser.add_argument("--bitrate", type=int, default=2_400_000, help="Average H.264 bps")
-    parser.add_argument("--out", type=str, default=str(DEFAULT_OUT))
-    args = parser.parse_args()
 
-    out_path = Path(args.out)
+def encode_cycle(out_path: Path, bitrate: int) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    total_frames = int(round(args.fps * args.duration))
-
     eng = SakuraLiveEngine()
-    eng.time.set_phase(0.0)
-    eng.time.cycle_duration_s = args.duration
+    eng.time.cycle_duration_s = DURATION_S
     eng.time.paused = False
-    # Scale spirit transformation smoothly so it plays cleanly inside the Night window
-    eng.spirit.duration_s = max(2.5, args.duration * 0.14)
-    eng.spirit.auto_enabled = True
 
-    # Preallocated BGRA buffer for CoreVideo pixel format
     bgra = np.empty((INTERNAL_H, INTERNAL_W, 4), dtype=np.uint8)
     bgra[..., 3] = 255
 
@@ -50,32 +39,54 @@ def main() -> None:
         str(out_path),
         str(INTERNAL_W),
         str(INTERNAL_H),
-        str(args.fps),
-        str(args.bitrate),
+        str(FPS),
+        str(bitrate),
     ]
-    print(f"Encoding {total_frames} frames @ {args.fps} fps ({INTERNAL_W}x{INTERNAL_H}, {args.bitrate / 1e6:.1f} Mbps)...")
+    print(f"Encoding {TOTAL_FRAMES} seamless frames @ {FPS} fps ({INTERNAL_W}x{INTERNAL_H}, {bitrate / 1e6:.1f} Mbps)...")
     t0 = time.perf_counter()
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     assert proc.stdin is not None
+
+    spirit_start_observed: int | None = None
+    spirit_end_observed: int | None = None
+
     try:
-        dt = 1.0 / args.fps
-        for i in range(total_frames):
+        for i in range(TOTAL_FRAMES):
+            t = i / FPS
+            eng.evaluate_at_time(t, period_s=DURATION_S)
+
+            if eng._spirit_state.active and spirit_start_observed is None:
+                spirit_start_observed = i
+            if spirit_start_observed is not None and not eng._spirit_state.active and spirit_end_observed is None:
+                spirit_end_observed = i
+
             rgb = eng.render_rgb()
             bgra[..., 0] = rgb[..., 2]
             bgra[..., 1] = rgb[..., 1]
             bgra[..., 2] = rgb[..., 0]
             proc.stdin.write(bgra.tobytes())
-            eng.step(dt)
-            if (i + 1) % (args.fps * 4) == 0:
-                print(f"  {i + 1}/{total_frames} frames streamed ({time.perf_counter() - t0:.1f}s)")
+
+            if (i + 1) % (FPS * 5) == 0:
+                print(f"  {i + 1}/{TOTAL_FRAMES} frames streamed ({time.perf_counter() - t0:.1f}s)")
     finally:
         proc.stdin.close()
 
     rc = proc.wait()
     if rc != 0:
         raise RuntimeError(f"Swift encoder failed with exit code {rc}")
-    size_mb = out_path.stat().st_size / (1024 * 1024)
-    print(f"Done in {time.perf_counter() - t0:.1f}s -> {out_path} ({size_mb:.2f} MB)")
+
+    size_bytes = out_path.stat().st_size
+    size_mb = size_bytes / (1024 * 1024)
+    print(f"SPIRIT_FRAMES: start={spirit_start_observed}, end={spirit_end_observed}")
+    print(f"Done in {time.perf_counter() - t0:.1f}s -> {out_path} ({size_mb:.2f} MB / {size_bytes} bytes)")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--bitrate", type=int, default=2_600_000, help="Average H.264 bps")
+    parser.add_argument("--out", type=str, default=str(DEFAULT_OUT))
+    args = parser.parse_args()
+    encode_cycle(Path(args.out), args.bitrate)
 
 
 if __name__ == "__main__":

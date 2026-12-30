@@ -1,66 +1,72 @@
 /**
  * Sakura Shrine stage table and visitor local-time mapping.
  *
- * Single source of truth for the shared 24-second video loop:
+ * Single source of truth for the shared 45-second video loop:
  * - Zero server-side time, IP lookup, or hardcoded timezone offsets.
  * - Uses only the visitor's browser local Date (including DST).
  */
 
 export const VIDEO_SRC = '/media/sakura-shrine-cycle.mp4';
 export const POSTER_SRC = '/media/sakura-shrine-poster.png';
-export const CYCLE_DURATION_S = 24.0;
+export const CYCLE_DURATION_S = 45.0;
 export const DEFAULT_STAGE_ID = 'afternoon';
 
 /**
- * Each stage defines its preferred anchor timestamp (seconds) and one or more
- * playback parts inside the shared 24.00 s video file.
- * Morning wraps past the end of the file, so it is stored as two parts.
+ * Baked-in Sakura Spirit window inside Night (fixed 3.36 s duration, 202 frames @ 60 fps).
+ * Sits clear of Night's opening 1.00 s (32.52-33.52) and closing 1.00 s dissolve (38.60-39.60).
+ */
+export const SPIRIT_WINDOW = Object.freeze({
+  start: 33.52,
+  end: 36.88,
+  duration: 3.36,
+});
+
+/**
+ * Each stage defines its preferred anchor timestamp (seconds) and playback range
+ * inside the shared 45.00 s video file.
  */
 export const STAGES = Object.freeze({
   morning: Object.freeze({
     id: 'morning',
     label: 'Morning',
-    anchor: 0.0,
-    parts: Object.freeze([
-      Object.freeze({ start: 23.04, end: 24.0 }),
-      Object.freeze({ start: 0.0, end: 2.04 }),
-    ]),
+    anchor: 3.0,
+    parts: Object.freeze([Object.freeze({ start: 0.0, end: 6.0 })]),
   }),
   afternoon: Object.freeze({
     id: 'afternoon',
     label: 'Afternoon',
-    anchor: 4.08,
-    parts: Object.freeze([Object.freeze({ start: 2.04, end: 6.36 })]),
+    anchor: 9.66,
+    parts: Object.freeze([Object.freeze({ start: 6.0, end: 13.32 })]),
   }),
   'golden-sunset': Object.freeze({
     id: 'golden-sunset',
     label: 'Golden Sunset',
-    anchor: 8.64,
-    parts: Object.freeze([Object.freeze({ start: 6.36, end: 10.32 })]),
+    anchor: 16.8,
+    parts: Object.freeze([Object.freeze({ start: 13.32, end: 20.28 })]),
   }),
   'pink-twilight': Object.freeze({
     id: 'pink-twilight',
     label: 'Pink Twilight',
-    anchor: 12.0,
-    parts: Object.freeze([Object.freeze({ start: 10.32, end: 13.44 })]),
+    anchor: 23.34,
+    parts: Object.freeze([Object.freeze({ start: 20.28, end: 26.4 })]),
   }),
   'blue-hour': Object.freeze({
     id: 'blue-hour',
     label: 'Blue Hour',
-    anchor: 14.88,
-    parts: Object.freeze([Object.freeze({ start: 13.44, end: 16.56 })]),
+    anchor: 29.46,
+    parts: Object.freeze([Object.freeze({ start: 26.4, end: 32.52 })]),
   }),
   night: Object.freeze({
     id: 'night',
     label: 'Night',
-    anchor: 18.24,
-    parts: Object.freeze([Object.freeze({ start: 16.56, end: 20.16 })]),
+    anchor: 36.06,
+    parts: Object.freeze([Object.freeze({ start: 32.52, end: 39.6 })]),
   }),
   dawn: Object.freeze({
     id: 'dawn',
     label: 'Dawn',
-    anchor: 22.08,
-    parts: Object.freeze([Object.freeze({ start: 20.16, end: 23.04 })]),
+    anchor: 42.3,
+    parts: Object.freeze([Object.freeze({ start: 39.6, end: 45.0 })]),
   }),
 });
 
@@ -128,7 +134,6 @@ export function getStageFromClock(date = new Date()) {
 
 /**
  * Find the part index within a stage that contains the given timestamp (seconds).
- * For Morning's anchor (0.00), this selects the second part (0.00-2.04).
  */
 export function getPartIndexForTime(stage, timeS) {
   const parts = stage.parts;
