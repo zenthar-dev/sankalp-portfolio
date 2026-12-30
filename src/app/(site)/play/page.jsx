@@ -19,7 +19,7 @@ export default function PlayPage() {
           </Link>
         </div>
 
-        <Link href="/portfolio" className={styles.quickViewLink}>
+        <Link href="/normal" className={styles.quickViewLink}>
           Quick view
         </Link>
       </header>

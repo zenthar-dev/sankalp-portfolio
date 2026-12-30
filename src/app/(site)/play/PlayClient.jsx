@@ -27,7 +27,7 @@ export default function PlayClient() {
         <aside className={styles.rotateHint} aria-label="Orientation hint">
           <p className={styles.rotateText}>Rotate your device for the best experience</p>
           <div className={styles.rotateActions}>
-            <Link href="/portfolio" className={styles.rotateQuickView}>
+            <Link href="/normal" className={styles.rotateQuickView}>
               Quick view
             </Link>
             <button

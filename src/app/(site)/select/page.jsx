@@ -1,4 +1,4 @@
-import ChoiceScreen from '@/components/choice-screen/ChoiceScreen';
+import ChoiceScreen from '@/features/choice-screen/ChoiceScreen';
 
 export const metadata = {
   title: 'Zenthar — Select Your Experience',

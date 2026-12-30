@@ -63,14 +63,17 @@ npm run dev
 spidey-portfolio/
 ├── public/
 │   ├── fonts/          # Self-hosted WOFF2 fonts (future)
-│   ├── images/         # Small optimised portfolio images (< 200 KB)
+│   ├── media/          # Web-ready videos, posters & selector images
 │   └── game/           # 2D game assets (sprites, backgrounds, audio, ui)
 ├── src/
 │   ├── app/
 │   │   ├── (site)/
-│   │   │   ├── page.jsx              # / (title screen)
+│   │   │   ├── page.jsx              # / (intro → choice selector)
+│   │   │   ├── select/page.jsx       # /select (choice selector)
+│   │   │   ├── normal/page.jsx       # /normal (Zenthar portfolio)
+│   │   │   ├── experienced/page.jsx  # /experienced (coming soon placeholder)
+│   │   │   ├── portfolio/page.jsx    # /portfolio → redirects to /normal
 │   │   │   ├── play/                 # /play (Phaser host + portrait hint)
-│   │   │   ├── portfolio/page.jsx    # /portfolio (HTML quick view)
 │   │   │   ├── about/page.jsx
 │   │   │   ├── projects/page.jsx
 │   │   │   ├── projects/[slug]/page.jsx
@@ -78,6 +81,8 @@ spidey-portfolio/
 │   │   │   └── design-check/         # /design-check (gated in prod)
 │   │   ├── api/contact/route.js      # POST stub (501)
 │   │   └── layout.jsx                # Root layout + metadata
+│   ├── features/       # Self-contained feature folders (choice-screen, sakura-background, greeting, skills-cards, case-study, intro)
+│   ├── components/     # Shared UI (`ui/`), layout (`layout/`), and sections (`sections/`)
 │   ├── game/           # Self-contained Phaser 2D game layer
 │   │   ├── GameCanvas.jsx            # Client-only Phaser mount/destroy wrapper
 │   │   ├── config/                   # game-config.js, constants.js
@@ -85,14 +90,17 @@ spidey-portfolio/
 │   │   ├── entities/                 # player/, bosses/ (placeholders)
 │   │   ├── systems/                  # Input, camera, audio, save (placeholder)
 │   │   └── ui/                       # HUD, menus, dialogue (placeholder)
-│   ├── components/     # Shared React UI components
 │   ├── hooks/          # Shared React hooks
-│   ├── lib/            # Pure utilities (`quality-tier.js`)
-│   ├── content/        # All site text — projects, about, socials
+│   ├── intro-engine/   # Relocated WebGL intro module (mounted by features/intro)
+│   ├── lib/            # Pure utilities (`device-detect.js`, `quality-tier.js`)
+│   ├── content/        # All site text — `portfolio.js`, `projects.js`, `about.js`, `socials.js`
 │   ├── styles/         # `tokens.css`, `globals.css`
 │   └── config/         # `site.js`, `theme.js`
+├── intro-engine/       # Standalone WebGL engine & unit tests
+├── animation/          # Python Sakura Shrine rendering pipeline
+├── tools/unity/        # Unity C# reference scripts
 ├── sandbox/            # Throwaway experiments (never imported by app)
-├── docs/               # `vision.md`, `game-rules.md`, `design-tokens.md`, `decisions-log.md`, `asset-guidelines.md`
+├── docs/               # `decisions/`, `references/`, `vision.md`, `game-rules.md`, `design-tokens.md`, `asset-guidelines.md`
 ├── tests/              # Placeholder — test framework not yet chosen
 ├── scripts/            # `check-contrast.mjs`, `check-tokens-sync.mjs`
 └── .github/workflows/  # CI: install → lint → check:tokens → build

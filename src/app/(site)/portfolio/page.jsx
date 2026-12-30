@@ -1,11 +1,5 @@
-import PortfolioExperience from '@/components/portfolio/PortfolioExperience';
+import { redirect } from 'next/navigation';
 
-export const metadata = {
-  title: 'Zenthar — Sankalp Tiwari | Developer + Creative Technologist',
-  description:
-    'Interactive personal portfolio of Sankalp Tiwari — combining frontend engineering, thoughtful design, and creative experimentation.',
-};
-
-export default function PortfolioPage() {
-  return <PortfolioExperience />;
+export default function PortfolioRedirectPage() {
+  redirect('/normal');
 }
